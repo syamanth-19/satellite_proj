@@ -9,8 +9,22 @@ Search active satellites and watch up to 10 of them live on a 3D globe.
 
 Passes also say whether you can see them by eye (dark sky and sunlit satellite).
 
+- **All debris:** a second switch and search filter for everything that is not a working satellite.
+- **Watchlist:** saved satellites are checked every 6 hours while the backend runs.
+- **Orbit changes:** finds engine firings in 180 days of history (needs Space-Track).
+- **Re-entry watch:** official predictions and very low orbits (needs Space-Track for predictions).
+
+`backend/data/` holds your watchlist and downloaded histories. Do not delete `data/history/`:
+Space-Track allows each history to be downloaded only once.
+
 - `backend/`: FastAPI. Downloads the satellite catalog from CelesTrak, searches it, and screens for close approaches.
 - `frontend/`: Vue 3 + CesiumJS. Computes positions in the browser with satellite.js (SGP4).
+
+## Reference document
+
+`docs/Satellite_Tracker_Reference.pdf` records data sources, accounts, features and libraries.
+After a change, edit `docs/build_reference.py` and run
+`uv run --no-project --with reportlab docs/build_reference.py`.
 
 ## Maps
 
@@ -18,6 +32,15 @@ Passes also say whether you can see them by eye (dark sky and sunlit satellite).
 - Night lights: NASA Black Marble 2016, from NASA GIBS.
 
 Neither needs an API key. Both need internet.
+
+## Space-Track (optional)
+
+Register at https://www.space-track.org and create `backend/.env`:
+
+    SPACETRACK_USER=your-email
+    SPACETRACK_PASSWORD=your-password
+
+Git ignores this file. The catalog is downloaded at most every 6 hours.
 
 ## Run
 
@@ -44,7 +67,8 @@ Open http://localhost:5173.
 
 ## Close approaches: limits
 
-- Screened objects are active satellites plus four large debris clouds, not all debris in orbit.
+- With a Space-Track login, screening covers everything in its public catalog with orbit data
+  from the last 30 days. Without one: active satellites plus four large debris clouds.
 - Public orbit data can be wrong by kilometres.
 - The collision probability rests on assumed position errors and object sizes, listed in
   `backend/app/risk.py` and in the app. It is for ranking, not for making decisions.

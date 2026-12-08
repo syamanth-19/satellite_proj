@@ -6,6 +6,7 @@ dependencies = [
     "fastapi>=0.165.2",
     "httpx>=0.29.0",
     "numpy>=2.5.5",
+    "python-dotenv>=1.2.4",
     "sgp4>=2.27",
     "uvicorn[standard]>=0.55.0",
 ]

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { TYPE_LABELS } from '../format.js'
 import { periodMinutes, positionAt, toSatrec } from '../orbit.js'
 
 const props = defineProps({ satellite: { type: Object, required: true } })
@@ -19,6 +20,10 @@ const dataAgeHours = computed(() => (now.value - new Date(`${props.satellite.EPO
   <dl v-if="position">
     <dt>NORAD number</dt>
     <dd>{{ satellite.NORAD_CAT_ID }}</dd>
+    <template v-if="satellite.OBJECT_TYPE">
+      <dt>Type</dt>
+      <dd>{{ TYPE_LABELS[satellite.OBJECT_TYPE] ?? satellite.OBJECT_TYPE }}</dd>
+    </template>
     <dt>Latitude</dt>
     <dd>{{ position.latitude.toFixed(3) }}°</dd>
     <dt>Longitude</dt>

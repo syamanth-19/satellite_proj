@@ -15,6 +15,7 @@ import {
 } from 'cesium'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { showAllSatellites } from '../allSatellites.js'
+import { LAYERS } from '../layers.js'
 import { createLayer, MAP_STYLES } from '../mapStyles.js'
 import { orbitTrack, positionAt, toSatrec } from '../orbit.js'
 import { startReplay } from '../replay.js'
@@ -23,7 +24,8 @@ import ReplayBar from './ReplayBar.vue'
 const props = defineProps({
   tracked: { type: Array, required: true },
   focusedId: { type: Number, default: null },
-  allRecords: { type: Array, default: null },
+  satellitesDots: { type: Array, default: null },
+  debrisDots: { type: Array, default: null },
   encounter: { type: Object, default: null },
 })
 const emit = defineEmits(['pick', 'exit-replay'])
@@ -36,7 +38,7 @@ let viewer
 let mapLayer
 let timer
 let clicks
-let removeAllDots
+const removeDots = {} // one entry per layer that is on screen
 
 const toCartesian = (p) => Cartesian3.fromDegrees(p.longitude, p.latitude, p.altitudeKm * 1000)
 
@@ -106,12 +108,15 @@ function flyToFocused() {
   })
 }
 
-function updateAllDots() {
-  removeAllDots?.()
+function updateDots(layer) {
+  removeDots[layer]?.()
+  const records = props[`${layer}Dots`]
   // The dots show the present, so they are hidden while replaying another moment.
-  const show = props.allRecords && !replay.value
-  removeAllDots = show ? showAllSatellites(viewer, props.allRecords) : null
+  const show = records && !replay.value
+  removeDots[layer] = show ? showAllSatellites(viewer, records, LAYERS[layer].color) : null
 }
+
+const updateAllDots = () => Object.keys(LAYERS).forEach(updateDots)
 
 function updateReplay() {
   const wasReplaying = Boolean(replay.value)
@@ -162,13 +167,14 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearInterval(timer)
   clicks.destroy()
-  removeAllDots?.()
+  Object.values(removeDots).forEach((remove) => remove?.())
   viewer.destroy()
 })
 
 watch(mapStyle, showMap)
 watch(() => props.encounter, updateReplay)
-watch(() => props.allRecords, updateAllDots)
+watch(() => props.satellitesDots, () => updateDots('satellites'))
+watch(() => props.debrisDots, () => updateDots('debris'))
 watch(() => [props.tracked, props.focusedId], draw)
 watch(() => props.focusedId, flyToFocused)
 </script>

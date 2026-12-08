@@ -5,3 +5,7 @@ frontend/public/cesium/
 __pycache__/
 .pytest_cache/
 backend/data/
+
+# Secrets. Never commit.
+.env
+.env.*

@@ -499,6 +499,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "numpy" },
+    { name = "python-dotenv" },
     { name = "sgp4" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -513,6 +514,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "numpy", specifier = ">=2.5.5" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "sgp4", specifier = ">=2.27" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.55.0" },
 ]

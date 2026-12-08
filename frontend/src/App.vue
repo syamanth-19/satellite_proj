@@ -1,12 +1,18 @@
 <script setup>
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
-import { fetchCatalog, searchSatellites } from './api.js'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { fetchSatellite } from './api.js'
 import GlobeView from './components/GlobeView.vue'
+import ReentryPanel from './components/ReentryPanel.vue'
 import SatellitePanel from './components/SatellitePanel.vue'
 import SearchBox from './components/SearchBox.vue'
 import TrackedList from './components/TrackedList.vue'
+import WatchPanel from './components/WatchPanel.vue'
+import { LAYERS } from './layers.js'
+import { load, save } from './storage.js'
+import { useLayers } from './useLayers.js'
+import { useWatchlist } from './useWatchlist.js'
 
-const ISS_NUMBER = '25544'
+const ISS_NUMBER = 25544
 // One colour per satellite, which also limits how many can be shown at once.
 const COLORS = [
   '#22d3ee', '#facc15', '#f472b6', '#4ade80', '#fb923c',
@@ -17,45 +23,33 @@ const tracked = shallowRef([]) // [{ record, color }]
 const focusedId = ref(null)
 const error = ref('')
 const shownIds = computed(() => new Set(tracked.value.map((item) => item.record.NORAD_CAT_ID)))
-
-const encounter = shallowRef(null) // the close approach being replayed
-watch(focusedId, () => (encounter.value = null))
-
-const showAll = ref(false)
-const catalog = shallowRef(null) // every active satellite, downloaded on first use
-const loadingAll = ref(false)
-
-async function toggleAll() {
-  error.value = ''
-  showAll.value = !showAll.value
-  if (!showAll.value || catalog.value || loadingAll.value) return
-  loadingAll.value = true
-  try {
-    catalog.value = (await fetchCatalog()).records
-  } catch (problem) {
-    error.value = problem.message
-    showAll.value = false
-  } finally {
-    loadingAll.value = false
-  }
-}
-
 const focused = computed(() =>
   tracked.value.find((item) => item.record.NORAD_CAT_ID === focusedId.value),
 )
 
+const encounter = shallowRef(null) // the close approach being replayed
+watch(focusedId, () => (encounter.value = null))
+
+const layers = useLayers()
+const watchlist = useWatchlist()
+const newAlerts = computed(() => watchlist.newCount.value)
+const dock = ref(null) // 'watch' | 'reentry' | null
+const toggleDock = (name) => (dock.value = dock.value === name ? null : name)
+
+/** Returns false if the list is full. */
 function add(record, { focus = true } = {}) {
   error.value = ''
   const id = record.NORAD_CAT_ID
-  if (!tracked.value.some((item) => item.record.NORAD_CAT_ID === id)) {
+  if (!shownIds.value.has(id)) {
     const color = COLORS.find((c) => tracked.value.every((item) => item.color !== c))
     if (!color) {
-      error.value = `You can show ${COLORS.length} satellites at once. Remove one first.`
-      return
+      error.value = `You can show ${COLORS.length} objects at once. Remove one first.`
+      return false
     }
     tracked.value = [...tracked.value, { record, color }]
   }
   if (focus) focusedId.value = id
+  return true
 }
 
 function remove(id) {
@@ -66,13 +60,35 @@ function remove(id) {
   }
 }
 
-// Start by showing the International Space Station.
-onMounted(async () => {
+async function openById(id) {
   try {
-    const data = await searchSatellites(ISS_NUMBER)
-    if (!tracked.value.length && data.results[0]) add(data.results[0])
+    add(await fetchSatellite(id))
   } catch (problem) {
     error.value = problem.message
+  }
+}
+
+async function replayAlert(alert) {
+  if (!add(alert.target)) return
+  await nextTick() // changing the focus first ends any earlier replay
+  encounter.value = {
+    target: alert.target, other: alert.record, time: alert.time, color: focused.value.color,
+  }
+}
+
+// Bring back the objects from last time. The first visit shows the space station.
+onMounted(async () => {
+  const ids = load('tracked', [ISS_NUMBER])
+  const results = await Promise.allSettled(ids.map(fetchSatellite))
+  const restored = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+  if (ids.length && !restored.length) error.value = results[0].reason.message
+  const chosen = focusedId.value // anything picked while we were loading stays selected
+  restored.forEach((record) => add(record, { focus: false }))
+  focusedId.value = chosen ?? restored[0]?.NORAD_CAT_ID ?? null
+  // Only start saving now, so a failed start does not wipe the saved list.
+  if (restored.length || !ids.length) {
+    watch(tracked, (list) => save('tracked', list.map((item) => item.record.NORAD_CAT_ID)))
+    save('tracked', tracked.value.map((item) => item.record.NORAD_CAT_ID))
   }
 })
 </script>
@@ -81,21 +97,14 @@ onMounted(async () => {
   <GlobeView
     :tracked="tracked"
     :focused-id="focusedId"
-    :all-records="showAll ? catalog : null"
+    :satellites-dots="layers.on.satellites ? layers.records.satellites : null"
+    :debris-dots="layers.on.debris ? layers.records.debris : null"
     :encounter="encounter"
     @pick="add"
     @exit-replay="encounter = null"
   />
-  <div class="all-switch panel">
-    <button type="button" role="switch" :aria-checked="showAll" @click="toggleAll">
-      <span class="knob"></span>
-      All satellites
-    </button>
-    <small v-if="showAll">
-      {{ loadingAll ? 'Loading…' : `${catalog.length.toLocaleString()} shown · click a dot to track it` }}
-    </small>
-  </div>
-  <aside>
+
+  <aside class="left">
     <SearchBox @select="add" />
     <p v-if="error" class="panel message">{{ error }}</p>
     <TrackedList
@@ -105,8 +114,45 @@ onMounted(async () => {
       @focus="focusedId = $event"
       @remove="remove"
     />
-    <SatellitePanel v-if="focused" :key="focusedId" :satellite="focused.record" :shown-ids="shownIds" @show="add($event, { focus: false })"
+    <SatellitePanel
+      v-if="focused"
+      :key="focusedId"
+      :satellite="focused.record"
+      :shown-ids="shownIds"
+      :watched="watchlist.watchedIds.value.has(focusedId)"
+      @toggle-watch="watchlist.toggle(focusedId)"
+      @show="add($event, { focus: false })"
       @replay="encounter = { ...$event, color: focused.color }"
     />
+  </aside>
+
+  <aside class="right">
+    <div class="panel switches">
+      <template v-for="(layer, key) in LAYERS" :key="key">
+        <button type="button" role="switch" :aria-checked="layers.on[key]" @click="layers.toggle(key)">
+          <span class="swatch" :style="{ background: layer.color }"></span>
+          {{ layer.label }}
+          <span class="knob"></span>
+        </button>
+        <small v-if="layers.loading[key]">Loading…</small>
+        <small v-else-if="layers.on[key] && layers.records[key]">
+          {{ layers.records[key].length.toLocaleString() }} shown · click a dot to track it
+        </small>
+        <small v-if="layers.notes[key]" class="message">{{ layers.notes[key] }}</small>
+      </template>
+    </div>
+    <div class="panel tabs docktabs">
+      <button type="button" :aria-pressed="dock === 'watch'" @click="toggleDock('watch')">
+        ★ Watchlist
+        <span v-if="newAlerts" class="badge new">{{ newAlerts }}</span>
+      </button>
+      <button type="button" :aria-pressed="dock === 'reentry'" @click="toggleDock('reentry')">
+        Re-entry watch
+      </button>
+    </div>
+    <div v-if="dock" class="panel">
+      <WatchPanel v-if="dock === 'watch'" :watch="watchlist" @open="openById" @replay="replayAlert" />
+      <ReentryPanel v-else @show="add" />
+    </div>
   </aside>
 </template>

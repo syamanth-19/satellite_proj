@@ -68,6 +68,12 @@ async function run() {
       {{ result.total_events }} found, riskiest first. Checked {{ result.candidates.toLocaleString() }}
       of {{ result.objects.toLocaleString() }} objects that share its altitude.
     </p>
+    <p v-if="result.full_catalog" class="hint">
+      Includes dead satellites, rocket bodies and debris (Space-Track).
+    </p>
+    <p v-else class="message">
+      Space-Track is not available, so most dead satellites, rocket bodies and debris are missing.
+    </p>
     <p v-if="result.missing_debris" class="message">Some debris data could not be downloaded.</p>
     <p v-if="result.total_events" class="counts">
       <span v-for="(label, level) in LEVELS" :key="level" class="badge" :class="level">

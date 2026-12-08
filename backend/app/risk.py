@@ -20,25 +20,33 @@ ERROR_SIDE = (0.3, 0.1)  # left/right
 ASSUMPTIONS = [
     "Position error up/down and left/right: 0.3 km, plus 0.1 km for each day of data age.",
     "Position error ahead/behind: 1 km, plus 1 km for each day of data age.",
-    "Size (radius): ISS 55 m, Tiangong 25 m, Starlink 8 m, debris 0.5 m, anything else 3 m.",
+    "Size (radius): ISS 55 m, Tiangong 25 m, Starlink 8 m, rocket bodies 5 m, debris 0.5 m, "
+    "anything else 3 m.",
     "High: above 1 in 10,000. Medium: above 1 in 10 million. Low: anything smaller.",
 ]
 
 
-def radius_km(name: str) -> float:
+def radius_km(record: dict) -> float:
+    name = record["OBJECT_NAME"]
+    if is_debris(record):
+        return 0.0005
+    if is_rocket_body(record):
+        return 0.005
     if name.startswith("ISS ("):
         return 0.055
     if name.startswith("CSS ("):
         return 0.025
     if name.startswith("STARLINK"):
         return 0.008
-    if is_debris(name):
-        return 0.0005
     return 0.003
 
 
-def is_debris(name: str) -> bool:
-    return name.endswith(" DEB")
+def is_debris(record: dict) -> bool:
+    return record.get("OBJECT_TYPE") == "DEBRIS" or record["OBJECT_NAME"].endswith(" DEB")
+
+
+def is_rocket_body(record: dict) -> bool:
+    return record.get("OBJECT_TYPE") == "ROCKET BODY" or record["OBJECT_NAME"].endswith("R/B")
 
 
 def covariance(r, v, age_days: float):
@@ -106,7 +114,7 @@ def assess(target: dict, other: dict, r1, v1, r2, v2, ages) -> dict:
     plane = np.vstack([first, np.cross(direction, first)])
     cov2 = plane @ (covariance(r1, v1, ages[0]) + covariance(r2, v2, ages[1])) @ plane.T
 
-    radius = radius_km(target["OBJECT_NAME"]) + radius_km(other["OBJECT_NAME"])
+    radius = radius_km(target) + radius_km(other)
     pc = probability(miss, cov2, radius)
     # The highest value any amount of position error could give for this geometry.
     worst = max(pc, float(probability(miss, cov2, radius, np.logspace(-2, 1, 120)).max()))
@@ -142,7 +150,9 @@ def assess(target: dict, other: dict, r1, v1, r2, v2, ages) -> dict:
     reasons.append(f"They close at {speed:.1f} km/s" + (
         ", fast enough to destroy both if they hit." if speed > 1 else ", which is slow for orbit."
     ))
-    if is_debris(other["OBJECT_NAME"]):
+    if is_debris(other):
         reasons.append("The other object is debris, so it cannot steer out of the way.")
+    elif is_rocket_body(other):
+        reasons.append("The other object is a spent rocket body, so it cannot steer out of the way.")
 
     return {"level": level, "probability": pc, "worst_probability": worst, "reasons": reasons}

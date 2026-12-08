@@ -7,3 +7,10 @@ export const localTime = (value) =>
   new Date(value).toLocaleString(undefined, {
     weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   })
+
+export const TYPE_LABELS = {
+  PAYLOAD: 'Satellite',
+  'ROCKET BODY': 'Rocket body',
+  DEBRIS: 'Debris',
+  UNKNOWN: 'Unidentified',
+}

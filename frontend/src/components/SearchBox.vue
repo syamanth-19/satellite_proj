@@ -4,11 +4,14 @@ import { searchSatellites } from '../api.js'
 
 const emit = defineEmits(['select'])
 
+const KINDS = { active: 'Satellites', debris: 'Debris', all: 'All' }
+
+const kind = ref('active')
 const query = ref('')
 const results = ref([])
 const message = ref('')
 
-watch(query, (text, _old, onCleanup) => {
+watch([query, kind], ([text, chosen], _old, onCleanup) => {
   results.value = []
   message.value = ''
   if (!text.trim()) return
@@ -17,9 +20,9 @@ watch(query, (text, _old, onCleanup) => {
   const controller = new AbortController()
   const timer = setTimeout(async () => {
     try {
-      const data = await searchSatellites(text, controller.signal)
+      const data = await searchSatellites(text, chosen, controller.signal)
       results.value = data.results
-      if (!data.results.length) message.value = 'No satellite found.'
+      if (!data.results.length) message.value = 'Nothing found.'
     } catch (error) {
       if (error.name !== 'AbortError') message.value = error.message
     }
@@ -46,6 +49,17 @@ function choose(record) {
       aria-label="Search satellites"
       @keydown.enter="results.length && choose(results[0])"
     />
+    <div class="tabs kinds" role="group" aria-label="What to search">
+      <button
+        v-for="(label, key) in KINDS"
+        :key="key"
+        type="button"
+        :aria-pressed="kind === key"
+        @click="kind = key"
+      >
+        {{ label }}
+      </button>
+    </div>
     <p v-if="message" class="message">{{ message }}</p>
     <ul v-if="results.length">
       <li v-for="record in results" :key="record.NORAD_CAT_ID">

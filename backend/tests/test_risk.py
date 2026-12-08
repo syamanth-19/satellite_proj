@@ -1,6 +1,6 @@
 import numpy as np
 
-from app.risk import assess, level_of, probability
+from app.risk import assess, level_of, probability, radius_km
 
 
 def test_probability_matches_small_object_formula():
@@ -16,6 +16,10 @@ def test_probability_is_one_when_the_object_covers_all_the_error():
 
 def test_levels():
     assert [level_of(p) for p in (1e-3, 1e-5, 1e-9)] == ["high", "medium", "low"]
+
+
+def test_rocket_bodies_are_larger_than_debris():
+    assert radius_km({"OBJECT_NAME": "CZ-4C R/B"}) > radius_km({"OBJECT_NAME": "X", "OBJECT_TYPE": "DEBRIS"})
 
 
 def encounter(miss_km, age_days=0.5, other="OLD SAT DEB"):

@@ -17,7 +17,6 @@ body {
 aside {
   position: absolute;
   top: 12px;
-  left: 12px;
   width: min(340px, calc(100vw - 24px));
   max-height: calc(100% - 60px);
   display: flex;
@@ -172,6 +171,24 @@ aside > * {
   flex-shrink: 0;
 }
 
+aside.left {
+  left: 12px;
+}
+
+/* Sits under the map style buttons. */
+aside.right {
+  top: 64px;
+  right: 12px;
+  width: min(300px, calc(100vw - 24px));
+  max-height: calc(100% - 110px);
+  align-items: stretch;
+  pointer-events: none;
+}
+
+aside.right > * {
+  pointer-events: auto;
+}
+
 .tabs,
 .row {
   display: flex;
@@ -185,8 +202,7 @@ aside > * {
 }
 
 .tabs button,
-.action,
-.all-switch button {
+.action {
   border: 0;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
@@ -265,23 +281,33 @@ ul.results {
   font-size: 12px;
 }
 
-.all-switch {
-  position: absolute;
-  top: 64px;
-  right: 12px;
+.switches {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
   gap: 4px;
-  padding: 8px 12px;
+  padding: 10px 12px;
 }
 
-.all-switch button {
+.switches button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0;
+  padding: 2px 0;
+  border: 0;
   background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.switches .knob {
+  margin-left: auto;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .knob {
@@ -313,9 +339,15 @@ ul.results {
 }
 
 @media (max-width: 640px) {
-  .all-switch {
+  aside.left {
+    max-height: 55%;
+  }
+
+  aside.right {
     top: auto;
-    bottom: 96px;
+    bottom: 100px;
+    max-height: 35%;
+    overflow-y: auto;
   }
 }
 
@@ -414,4 +446,118 @@ ul.reasons {
     right: 12px;
     transform: none;
   }
+}
+
+.tabs {
+  flex-wrap: wrap;
+}
+
+.kinds {
+  margin: 8px 0 0;
+}
+
+.docktabs {
+  margin: 0;
+  padding: 4px;
+}
+
+.docktabs button {
+  flex: 1;
+}
+
+.panel-head,
+.watched-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.watched {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7dd3fc;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link.muted {
+  color: #93a4bb;
+}
+
+.badge.new {
+  background: #0ea5e9;
+  color: #fff;
+}
+
+h3 {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #7dd3fc;
+}
+
+.chart {
+  margin: 0 0 8px;
+}
+
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  color: #93a4bb;
+  font-size: 12px;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+
+.chart text {
+  fill: #93a4bb;
+  font-size: 9px;
+}
+
+.chart .grid {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.chart .line {
+  fill: none;
+  stroke: #3987e5;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart .event {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-dasharray: 3 3;
+}
+
+.chart .mark {
+  fill: #e8eef6;
+}
+
+.chart .cross {
+  stroke: rgba(255, 255, 255, 0.5);
+}
+
+.chart .dot {
+  fill: #3987e5;
+  stroke: #0d121b;
+  stroke-width: 2;
+}
+
+.main-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
