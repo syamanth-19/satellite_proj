@@ -12,7 +12,9 @@ pictures of your own field from space, and asteroids passing by.
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=flat-square)
 ![Space-Track](https://img.shields.io/badge/Space--Track_account-free,_optional-39ff9c?style=flat-square)
 
-<img src="docs/images/pass-animation.jpg" alt="A space station pass over India, animated on the globe with a chart of the sky" width="100%">
+<img src="docs/images/hero.jpg" alt="The Earth surrounded by dots: blue satellites and orange debris" width="100%">
+
+<sub><b>16,915 satellites</b> (blue) and <b>16,083 pieces of debris</b> (orange) on 9 December 2026. The full debris set needs the free Space-Track account.</sub>
 
 [Features](#-features) · [Get started](#-get-started) · [User guide](#-user-guide) ·
 [How accurate is it](#-how-accurate-is-it) · [Data and credits](#-data-and-credits)
@@ -43,10 +45,10 @@ NavIC, GPS, Galileo, GLONASS, BeiDou and QZSS, in any combination.
 <tr>
 <td width="50%" valign="top">
 
-**🌍 The whole active fleet**<br>
-Every working satellite as a dot. Click one to track it.
+**☾ Sky tonight**<br>
+When to look up, and the pass animated on the globe.
 
-<img src="docs/images/all-satellites.jpg" alt="Thousands of satellites shown as dots around the globe">
+<img src="docs/images/pass-animation.jpg" alt="A space station pass over India, animated on the globe with a chart of the sky">
 </td>
 <td width="50%" valign="top">
 
@@ -87,6 +89,7 @@ Known asteroids passing near Earth in the next 60 days, with distance, size and 
 | Feature | What you get |
 |---|---|
 | **Live tracking** | Up to 10 satellites with position, altitude, speed and orbit |
+| **Whole fleet** | Every active satellite as a dot. Click one to track it |
 | **Sky tonight** | What you can see by eye over 7 nights, cloud forecast, animation, calendar reminders |
 | **Passes** | When the selected satellite rises above your horizon in the next 3 days |
 | **Navigation** | Satellites by country, and how good a position fix will be at your place |
