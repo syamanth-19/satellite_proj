@@ -28,6 +28,8 @@ UPDATED = "9 December 2026"
 OUTPUT = Path(__file__).with_name("Satellite_Tracker_Reference.pdf")
 
 CHANGES = [
+    ("9 Dec 2026", "Navigation satellites on the globe by country, a position planner with NavIC "
+                   "focus, and Asteroid Watch."),
     ("9 Dec 2026", "Removed the glow effects from the theme. Important numbers are green."),
     ("9 Dec 2026", "Cyber theme: neon panels and bundled fonts. Colours and fonts are in "
                    "frontend/src/theme.css."),
@@ -116,6 +118,9 @@ story = [
         ["Sky tonight", "CelesTrak", "ISS, Tiangong, Hubble and your selection"],
         ["My field: pictures and greenness", "Microsoft Planetary Computer", "(not orbit data)"],
         ["My field: next pictures", "CelesTrak", "6 imaging satellites"],
+        ["Navigation and position planner", "CelesTrak", "NavIC 9, GPS 32, Galileo 32, GLONASS 28, "
+         "BeiDou 37, QZSS 6"],
+        ["Asteroids", "NASA JPL", "43 approaches in 60 days"],
         ["Cloud forecast", "Open-Meteo", "(not orbit data)"],
         ["Map pictures", "EOX and NASA", "(not orbit data)"],
     ], [0.42, 0.32, 0.26]),
@@ -209,6 +214,23 @@ story = [
                   "rounded to about 10 km."],
         ["Code", "frontend/src/weather.js"],
     ]),
+    source("NASA JPL close approach data (Asteroids)", [
+        ["Website", link("https://ssd-api.jpl.nasa.gov/doc/cad.html", "API documentation")],
+        ["We get", "Asteroid passes within 0.05 au of Earth in the next 60 days: time, distance, "
+                   "speed, brightness and measured size if known"],
+        ["Account / key", "None. Free."],
+        ["Our schedule", "At most every 6 hours"],
+        ["Code", "backend/app/asteroids.py"],
+    ]),
+    source("Navigation satellite lists", [
+        ["From", "CelesTrak groups gps-ops, glo-ops, galileo and beidou (at most every 6 hours). "
+                 "NavIC and QZSS are picked by name from the active list."],
+        ["NavIC status", "Kept by hand: NVS-01, NVS-03, IRNSS-1G and IRNSS-1I give position signals. "
+                         "From news reports of ISRO's announcement of 4 December 2026 (for example "
+                         + link("https://insidegnss.com/navic-returns-to-four-satellite-service-as-nvs-03-is-declared-operational/", "Inside GNSS")
+                         + "); we found no official list. <b>Update it when ISRO announces a change.</b>"],
+        ["Code", "backend/app/navigation.py"],
+    ]),
     source("USGS Landsat catalog (testing only)", [
         ["Website", link("https://landsatlook.usgs.gov")],
         ["Used for", "Checking the Landsat picture times. The app itself does not use it."],
@@ -284,6 +306,14 @@ story = [
          "Browser"],
         ["Time zones", "Passes and Sky tonight use the zone of the chosen place, worked out offline "
          "(approximate near borders). Other panels use the computer's time zone", "Browser"],
+        ["Navigation satellites", "Six systems, any combination, each with its own marker. NavIC also "
+         "shows ground paths, approximate service area and lines to usable satellites", "Browser"],
+        ["Position planner", "Usable satellites at least 10 degrees up, now and for 24 hours, with "
+         "PDOP (how well spread they are). Ignores buildings, trees and receiver support. NavIC "
+         "alone was checked against the Skyfield library: poor, because two working satellites sit "
+         "at almost the same spot", "Browser"],
+        ["Asteroid watch", "Passes in the next 60 days with distance, speed and size (estimated "
+         "from brightness unless measured)", "Backend"],
         ["My field pictures", "Real Sentinel-2 picture of a chosen spot, 10 m detail. Greenness "
          "(NDVI) of a 100 m, 300 m or 1 km square over 6 or 12 months, using only days when at "
          "least 90% of it is cloud free", "Browser"],

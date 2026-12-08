@@ -1,8 +1,10 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { fetchSatellite } from './api.js'
+import AsteroidPanel from './components/AsteroidPanel.vue'
 import FieldPanel from './components/FieldPanel.vue'
 import GlobeView from './components/GlobeView.vue'
+import NavigationPanel from './components/NavigationPanel.vue'
 import ReentryPanel from './components/ReentryPanel.vue'
 import SatellitePanel from './components/SatellitePanel.vue'
 import SearchBox from './components/SearchBox.vue'
@@ -35,7 +37,7 @@ watch(focusedId, () => (encounter.value = null))
 const layers = useLayers()
 const watchlist = useWatchlist()
 const newAlerts = computed(() => watchlist.newCount.value)
-const dock = ref(null) // 'sky' | 'field' | 'watch' | 'reentry' | null
+const dock = ref(null) // 'sky' | 'nav' | 'field' | 'asteroids' | 'watch' | 'reentry' | null
 const toggleDock = (name) => (dock.value = dock.value === name ? null : name)
 
 // Phones have no room for both sides, so one opens at a time as a sheet over the globe.
@@ -186,8 +188,14 @@ onMounted(async () => {
       <button type="button" :aria-pressed="dock === 'sky'" @click="toggleDock('sky')">
         ☾ Sky tonight
       </button>
+      <button type="button" :aria-pressed="dock === 'nav'" @click="toggleDock('nav')">
+        🧭 Navigation
+      </button>
       <button type="button" :aria-pressed="dock === 'field'" @click="toggleDock('field')">
         🌱 My field
+      </button>
+      <button type="button" :aria-pressed="dock === 'asteroids'" @click="toggleDock('asteroids')">
+        ☄ Asteroids
       </button>
       <button type="button" :aria-pressed="dock === 'watch'" @click="toggleDock('watch')">
         ★ Watchlist
@@ -199,7 +207,9 @@ onMounted(async () => {
     </div>
     <div v-if="dock" class="panel main">
       <SkyPanel v-if="dock === 'sky'" :tracked="tracked" @animate="animatePass" @show="showOnGlobe" />
+      <NavigationPanel v-else-if="dock === 'nav'" @show="showOnGlobe" />
       <FieldPanel v-else-if="dock === 'field'" />
+      <AsteroidPanel v-else-if="dock === 'asteroids'" />
       <WatchPanel v-else-if="dock === 'watch'" :watch="watchlist" @open="openById" @replay="replayAlert" />
       <ReentryPanel v-else @show="showOnGlobe" />
     </div>

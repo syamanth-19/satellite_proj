@@ -18,9 +18,12 @@ import { showAllSatellites } from '../allSatellites.js'
 import { touchDevice } from '../device.js'
 import { LAYERS } from '../layers.js'
 import { createLayer, MAP_STYLES } from '../mapStyles.js'
+import { showNavigation } from '../navLayer.js'
 import { orbitTrack, positionAt, toSatrec } from '../orbit.js'
 import { startPassReplay } from '../passReplay.js'
 import { startReplay } from '../replay.js'
+import { useNavigation } from '../useNavigation.js'
+import { useObserver } from '../useObserver.js'
 import PassReplayBar from './PassReplayBar.vue'
 import ReplayBar from './ReplayBar.vue'
 
@@ -34,6 +37,9 @@ const props = defineProps({
 const emit = defineEmits(['pick', 'exit-replay'])
 
 const replay = shallowRef(null)
+const navigation = useNavigation()
+const { observer } = useObserver()
+let removeNavigation = null
 
 const container = ref(null)
 const mapStyle = ref('dark')
@@ -126,10 +132,33 @@ function updateDots(layer) {
   const records = props[`${layer}Dots`]
   // The dots show the present, so they are hidden while replaying another moment.
   const show = records && !replay.value
-  removeDots[layer] = show ? showAllSatellites(viewer, records, LAYERS[layer].color) : null
+  // Faded while navigation satellites are shown, so those stand out.
+  const alpha = navigation.chosen.value.length ? 0.1 : 0.8
+  removeDots[layer] = show ? showAllSatellites(viewer, records, LAYERS[layer].color, alpha) : null
 }
 
 const updateAllDots = () => Object.keys(LAYERS).forEach(updateDots)
+
+function updateNavigation() {
+  removeNavigation?.()
+  const satellites = navigation.chosen.value
+  removeNavigation =
+    satellites.length && !replay.value
+      ? showNavigation(viewer, {
+          satellites,
+          orbits: navigation.orbits.value,
+          labels: navigation.labels.value,
+          place: observer.value,
+        })
+      : null
+}
+
+// Navigation satellites are far out, so the camera has to step well back to see them.
+// The close-up shows NavIC's paths and service area instead.
+function lookFrom(to) {
+  const [longitude, latitude, height] = to === 'india' ? [80, 12, 17_000_000] : [80, 8, 90_000_000]
+  viewer.camera.flyTo({ destination: Cartesian3.fromDegrees(longitude, latitude, height) })
+}
 
 function updateReplay() {
   const wasReplaying = Boolean(replay.value)
@@ -137,6 +166,7 @@ function updateReplay() {
   const start = props.encounter?.pass ? startPassReplay : startReplay
   replay.value = props.encounter ? start(viewer, props.encounter) : null
   updateAllDots()
+  updateNavigation()
   if (wasReplaying && !replay.value) {
     draw()
     flyToFocused()
@@ -176,6 +206,7 @@ onMounted(() => {
     if (record?.NORAD_CAT_ID && !replay.value) emit('pick', record)
   }, ScreenSpaceEventType.LEFT_CLICK)
   updateAllDots()
+  updateNavigation()
   draw()
   flyToFocused()
   // Move the orbit line along as time passes.
@@ -186,10 +217,20 @@ onBeforeUnmount(() => {
   clearInterval(timer)
   clicks.destroy()
   Object.values(removeDots).forEach((remove) => remove?.())
+  removeNavigation?.()
   viewer.destroy()
 })
 
 watch(mapStyle, showMap)
+watch([navigation.chosen, navigation.orbits, navigation.labels, observer], updateNavigation)
+watch(
+  () => navigation.chosen.value.length > 0,
+  (shown) => {
+    updateAllDots()
+    if (shown && !replay.value) lookFrom('satellites')
+  },
+)
+watch(navigation.camera, (request) => request && lookFrom(request.to))
 watch(() => props.encounter, updateReplay)
 watch(() => props.satellitesDots, () => updateDots('satellites'))
 watch(() => props.debrisDots, () => updateDots('debris'))

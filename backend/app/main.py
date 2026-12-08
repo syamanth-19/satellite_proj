@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from . import maneuvers, pictures, reentry, spacetrack, watchlist
+from . import asteroids, maneuvers, navigation, pictures, reentry, spacetrack, watchlist
 from .catalog import Catalog, CatalogUnavailable, download, group_url, search
 from .history import History, HistoryUnavailable
 from .risk import ASSUMPTIONS
@@ -49,6 +49,16 @@ decay_forecast = Catalog(
     max_age=7 * 24 * 60 * 60, retry=24 * 60 * 60,
 )
 history = History(DATA / "history", ENV_FILE)
+navigation_groups = {
+    key: Catalog(
+        DATA / f"{group}.json", partial(download, group_url(group)),
+        max_age=6 * 60 * 60, retry=60 * 60,
+    )
+    for key, group in navigation.GROUPS.items()
+}
+asteroid_approaches = Catalog(
+    DATA / "asteroids.json", asteroids.download, max_age=6 * 60 * 60, retry=30 * 60,
+)
 # Screening is CPU heavy, so run one at a time.
 screening_lock = asyncio.Lock()
 background: set[asyncio.Task] = set()
@@ -230,6 +240,34 @@ async def orbit_changes(norad_id: int):
     except HistoryUnavailable as error:
         raise HTTPException(503, f"Past orbit data is not available. {error}")
     return maneuvers.detect(records)
+
+
+@app.get("/api/navigation")
+async def navigation_systems():
+    await active_catalog()
+    groups = {}
+    for key, source in navigation_groups.items():
+        try:
+            await source.refresh_if_stale()
+            groups[key] = source.records
+        except CatalogUnavailable:
+            pass
+    return {
+        "systems": navigation.build(catalog.records, groups),
+        "navic_checked": navigation.NAVIC_CHECKED,
+    }
+
+
+@app.get("/api/asteroids")
+async def near_asteroids():
+    try:
+        await asteroid_approaches.refresh_if_stale()
+    except CatalogUnavailable:
+        raise HTTPException(503, "Could not get asteroid data from NASA JPL.")
+    return {
+        "approaches": asteroids.report(asteroid_approaches.records, datetime.now(timezone.utc)),
+        "updated_at": asteroid_approaches.updated_at,
+    }
 
 
 @app.get("/api/reentry")

@@ -20,6 +20,11 @@ Passes also say whether you can see them by eye (dark sky and sunlit satellite).
   how green it has been over 6 or 12 months (NDVI), and when the next pictures will be taken, with
   the cloud forecast. Needs internet. The spot is sent to Microsoft's Planetary Computer; the
   weather service (Open-Meteo, free for non-commercial use) gets it rounded to about 10 km.
+- **Navigation:** show the satellites of NavIC (India), GPS, Galileo, GLONASS, BeiDou and QZSS on the
+  globe, in any combination, and plan how good a position fix will be at your place. The list of
+  working NavIC satellites is kept by hand in `backend/app/navigation.py`; update it when ISRO
+  announces a change.
+- **Asteroids:** known asteroids passing near Earth in the next 60 days (NASA JPL).
 - **Full screen:** either side panel can be opened over the globe as a see-through sheet.
   Esc closes it.
 

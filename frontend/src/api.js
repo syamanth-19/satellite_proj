@@ -28,3 +28,6 @@ export const addWatch = (id) => getJson(`/api/watchlist/${id}`, { method: 'PUT' 
 export const removeWatch = (id) => getJson(`/api/watchlist/${id}`, { method: 'DELETE' })
 export const markAlertsSeen = () => getJson('/api/watchlist/seen', { method: 'POST' })
 export const checkWatchlist = () => getJson('/api/watchlist/check', { method: 'POST' })
+
+export const fetchNavigation = () => getJson('/api/navigation')
+export const fetchAsteroids = () => getJson('/api/asteroids')

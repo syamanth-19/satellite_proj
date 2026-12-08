@@ -761,7 +761,7 @@ a {
   }
 
   .docktabs {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .docktabs button {
@@ -949,4 +949,94 @@ aside.full .field-picture {
     background: linear-gradient(135deg, rgba(30, 44, 70, 0.82), rgba(8, 12, 20, 0.88));
     backdrop-filter: none;
   }
+}
+
+.systems {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.systems button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.systems img {
+  width: 24px;
+  height: 24px;
+}
+
+.systems button > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.systems .knob {
+  flex-shrink: 0;
+}
+
+.tally {
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.sky-plot {
+  display: block;
+  width: min(220px, 100%);
+  margin: 0 auto 10px;
+}
+
+.sky-plot circle.horizon,
+.sky-plot circle.ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.4);
+}
+
+.sky-plot circle.ring {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.sky-plot text {
+  fill: #c6d3e6;
+  font-size: 11px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.distance-bar {
+  position: relative;
+  align-self: stretch;
+  height: 10px;
+  background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)) center / 100% 2px no-repeat;
+}
+
+.distance-bar i {
+  position: absolute;
+  top: 0;
+  height: 10px;
+}
+
+.distance-bar .moon {
+  left: 5%;
+  width: 2px;
+  background: #fff;
+}
+
+.distance-bar .rock {
+  width: 8px;
+  height: 8px;
+  top: 1px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #ff9933;
 }

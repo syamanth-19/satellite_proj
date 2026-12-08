@@ -3,10 +3,10 @@ import { Cartesian3, Color, PointPrimitiveCollection } from 'cesium'
 import { touchDevice } from './device.js'
 
 /** Returns a function that removes the dots again. */
-export function showAllSatellites(viewer, records, cssColor) {
+export function showAllSatellites(viewer, records, cssColor, alpha = 0.8) {
   // One batched collection is far cheaper than one Cesium entity per satellite.
   const points = viewer.scene.primitives.add(new PointPrimitiveCollection())
-  const color = Color.fromCssColorString(cssColor).withAlpha(0.8)
+  const color = Color.fromCssColorString(cssColor).withAlpha(alpha)
   const dots = records.map((record) => points.add({ id: record, show: false, pixelSize: 2.5, color }))
 
   const worker = new Worker(new URL('./allSatellites.worker.js', import.meta.url), { type: 'module' })

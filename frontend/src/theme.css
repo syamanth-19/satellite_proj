@@ -399,3 +399,12 @@ dd,
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.systems button {
+  border: 1px solid var(--edge);
+}
+
+.systems button[aria-checked='true'] {
+  border-color: var(--cyan);
+  background: rgba(34, 228, 255, 0.12);
+}
