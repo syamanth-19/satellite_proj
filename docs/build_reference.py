@@ -3,7 +3,7 @@
 Update the content below when a feature, data source, library or account changes, add a
 line to CHANGES, then run from the project folder:
 
-    uv run --with reportlab docs/build_reference.py
+    uv run --no-project --with reportlab docs/build_reference.py
 
 Never put passwords, email addresses or keys in this file.
 """
@@ -28,6 +28,7 @@ UPDATED = "9 December 2026"
 OUTPUT = Path(__file__).with_name("Satellite_Tracker_Reference.pdf")
 
 CHANGES = [
+    ("9 Dec 2026", "README rewritten with screenshots and a user guide."),
     ("9 Dec 2026", "Navigation satellites on the globe by country, a position planner with NavIC "
                    "focus, and Asteroid Watch."),
     ("9 Dec 2026", "Removed the glow effects from the theme. Important numbers are green."),
@@ -269,7 +270,7 @@ story = [
     ]),
     source("GitHub (code storage)", [
         ["Website", link("https://github.com")],
-        ["Used for", "A private repository holding the project code"],
+        ["Used for", "The repository holding the project code: " + link("https://github.com/syamanth-19/satellite_proj")],
         ["Account", "Yes (your own)"],
     ]),
     h2("Checked or considered, but not used"),
