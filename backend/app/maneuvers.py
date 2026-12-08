@@ -75,10 +75,15 @@ def steps(points: list[dict], key: str, floor: float) -> list[tuple[int, float]]
     found = []
     candidates = [k for k, value in jumps.items() if abs(value) > limit]
     for k in sorted(candidates, key=lambda k: (-round(abs(jumps[k]), 3), -sharpness(k))):
-        # Windows that overlap, or are close in time, are seeing the same change.
+        # Overlapping windows see the same change. So do close ones going the same way,
+        # but an opposite step nearby (up, then back down) is a second change.
         if all(
-            abs(k - other) > SIDE and abs(points[k]["day"] - points[other]["day"]) > MERGE_DAYS
-            for other, _ in found
+            abs(k - other) > SIDE
+            and (
+                jumps[k] * size < 0
+                or abs(points[k]["day"] - points[other]["day"]) > MERGE_DAYS
+            )
+            for other, size in found
         ):
             found.append((k, jumps[k]))
     return sorted(found)

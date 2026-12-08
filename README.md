@@ -13,6 +13,9 @@ Passes also say whether you can see them by eye (dark sky and sunlit satellite).
 - **Watchlist:** saved satellites are checked every 6 hours while the backend runs.
 - **Orbit changes:** finds engine firings in 180 days of history (needs Space-Track).
 - **Re-entry watch:** official predictions and very low orbits (needs Space-Track for predictions).
+- **Sky tonight:** what you can see by eye from your location over 7 nights, with calendar reminders.
+  **Animate** plays a pass on the globe and on a chart of your sky. Pass times use the time zone of
+  the chosen place.
 
 `backend/data/` holds your watchlist and downloaded histories. Do not delete `data/history/`:
 Space-Track allows each history to be downloaded only once.
@@ -57,6 +60,18 @@ Terminal 2:
 
 Open http://localhost:5173.
 
+## Use it on a phone
+
+Start the frontend so that other devices on your network can open it:
+
+    cd frontend
+    npm run dev -- --host
+
+Open `http://<this computer's address>:5173` on the phone. The first load can be slow.
+There is no login,
+so use only a network you trust. "My location" and notifications need https, so they do not work
+this way.
+
 ## Test
 
     cd backend
@@ -64,6 +79,15 @@ Open http://localhost:5173.
 
     cd frontend
     npm test
+
+## Orbit change detector: how good is it
+
+    cd backend
+    uv run python tools/check_detector.py
+
+On 8 December 2026, against official logs for 8 satellites (180 days): both manoeuvres that
+changed the height by 0.2 km or more were found, only 2 of 43 smaller ones, and nothing was
+reported that the logs did not show. So "no changes" does not mean no engine firing.
 
 ## Close approaches: limits
 

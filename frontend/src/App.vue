@@ -5,6 +5,7 @@ import GlobeView from './components/GlobeView.vue'
 import ReentryPanel from './components/ReentryPanel.vue'
 import SatellitePanel from './components/SatellitePanel.vue'
 import SearchBox from './components/SearchBox.vue'
+import SkyPanel from './components/SkyPanel.vue'
 import TrackedList from './components/TrackedList.vue'
 import WatchPanel from './components/WatchPanel.vue'
 import { LAYERS } from './layers.js'
@@ -27,14 +28,27 @@ const focused = computed(() =>
   tracked.value.find((item) => item.record.NORAD_CAT_ID === focusedId.value),
 )
 
-const encounter = shallowRef(null) // the close approach being replayed
+const encounter = shallowRef(null) // the close approach or sky pass being replayed
 watch(focusedId, () => (encounter.value = null))
 
 const layers = useLayers()
 const watchlist = useWatchlist()
 const newAlerts = computed(() => watchlist.newCount.value)
-const dock = ref(null) // 'watch' | 'reentry' | null
+const dock = ref(null) // 'sky' | 'watch' | 'reentry' | null
 const toggleDock = (name) => (dock.value = dock.value === name ? null : name)
+
+// Phones have no room for both sides, so one opens at a time as a sheet over the globe.
+const sheet = ref(null) // 'left' | 'right' | null
+function toggleSheet(name) {
+  sheet.value = sheet.value === name ? null : name
+  if (sheet.value === 'right') dock.value ??= 'sky'
+}
+// Get the sheet out of the way to watch a replay.
+watch(encounter, (value) => value && (sheet.value = null))
+
+function showOnGlobe(record) {
+  if (add(record)) sheet.value = null
+}
 
 /** Returns false if the list is full. */
 function add(record, { focus = true } = {}) {
@@ -63,9 +77,15 @@ function remove(id) {
 async function openById(id) {
   try {
     add(await fetchSatellite(id))
+    if (sheet.value) sheet.value = 'left' // its details are on that side
   } catch (problem) {
     error.value = problem.message
   }
+}
+
+function animatePass({ pass, observer, timeZone }) {
+  const item = tracked.value.find((t) => t.record.NORAD_CAT_ID === pass.record.NORAD_CAT_ID)
+  encounter.value = { pass, observer, timeZone, color: item?.color ?? COLORS[0] }
 }
 
 async function replayAlert(alert) {
@@ -104,7 +124,7 @@ onMounted(async () => {
     @exit-replay="encounter = null"
   />
 
-  <aside class="left">
+  <aside class="left" :class="{ open: sheet === 'left' }">
     <SearchBox @select="add" />
     <p v-if="error" class="panel message">{{ error }}</p>
     <TrackedList
@@ -126,7 +146,7 @@ onMounted(async () => {
     />
   </aside>
 
-  <aside class="right">
+  <aside class="right" :class="{ open: sheet === 'right' }">
     <div class="panel switches">
       <template v-for="(layer, key) in LAYERS" :key="key">
         <button type="button" role="switch" :aria-checked="layers.on[key]" @click="layers.toggle(key)">
@@ -142,17 +162,32 @@ onMounted(async () => {
       </template>
     </div>
     <div class="panel tabs docktabs">
+      <button type="button" :aria-pressed="dock === 'sky'" @click="toggleDock('sky')">
+        ☾ Sky tonight
+      </button>
       <button type="button" :aria-pressed="dock === 'watch'" @click="toggleDock('watch')">
         ★ Watchlist
         <span v-if="newAlerts" class="badge new">{{ newAlerts }}</span>
       </button>
       <button type="button" :aria-pressed="dock === 'reentry'" @click="toggleDock('reentry')">
-        Re-entry watch
+        Re-entry
       </button>
     </div>
     <div v-if="dock" class="panel">
-      <WatchPanel v-if="dock === 'watch'" :watch="watchlist" @open="openById" @replay="replayAlert" />
-      <ReentryPanel v-else @show="add" />
+      <SkyPanel v-if="dock === 'sky'" :tracked="tracked" @animate="animatePass" @show="showOnGlobe" />
+      <WatchPanel v-else-if="dock === 'watch'" :watch="watchlist" @open="openById" @replay="replayAlert" />
+      <ReentryPanel v-else @show="showOnGlobe" />
     </div>
   </aside>
+
+  <nav class="phone-nav">
+    <button type="button" :aria-pressed="sheet === 'left'" @click="toggleSheet('left')">
+      🛰 Satellite
+    </button>
+    <button type="button" :aria-pressed="sheet === null" @click="sheet = null">🌍 Globe</button>
+    <button type="button" :aria-pressed="sheet === 'right'" @click="toggleSheet('right')">
+      ☾ Sky &amp; more
+      <span v-if="newAlerts" class="badge new">{{ newAlerts }}</span>
+    </button>
+  </nav>
 </template>

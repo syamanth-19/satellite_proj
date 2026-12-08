@@ -15,10 +15,13 @@ import {
 } from 'cesium'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { showAllSatellites } from '../allSatellites.js'
+import { touchDevice } from '../device.js'
 import { LAYERS } from '../layers.js'
 import { createLayer, MAP_STYLES } from '../mapStyles.js'
 import { orbitTrack, positionAt, toSatrec } from '../orbit.js'
+import { startPassReplay } from '../passReplay.js'
 import { startReplay } from '../replay.js'
+import PassReplayBar from './PassReplayBar.vue'
 import ReplayBar from './ReplayBar.vue'
 
 const props = defineProps({
@@ -49,6 +52,16 @@ function showMap(key) {
   const base = viewer.imageryLayers.get(0)
   base.brightness = MAP_STYLES[key].poleBrightness
   base.saturation = 0.4
+}
+
+/** Much less work for the graphics chip, for a slightly softer picture. */
+function makeLighter() {
+  // A phone screen has about 3 real pixels per point. Draw 1.25, not all of them.
+  viewer.resolutionScale = Math.min(window.devicePixelRatio, 1.25)
+  viewer.targetFrameRate = 30
+  viewer.scene.msaaSamples = 1
+  viewer.scene.fog.enabled = false
+  viewer.scene.globe.maximumScreenSpaceError = 2.5
 }
 
 function drawSatellite({ record, color }, focused) {
@@ -121,7 +134,8 @@ const updateAllDots = () => Object.keys(LAYERS).forEach(updateDots)
 function updateReplay() {
   const wasReplaying = Boolean(replay.value)
   replay.value?.stop()
-  replay.value = props.encounter ? startReplay(viewer, props.encounter) : null
+  const start = props.encounter?.pass ? startPassReplay : startReplay
+  replay.value = props.encounter ? start(viewer, props.encounter) : null
   updateAllDots()
   if (wasReplaying && !replay.value) {
     draw()
@@ -147,9 +161,13 @@ onMounted(() => {
     timeline: false,
     shouldAnimate: true,
   })
-  // Render at the screen's real resolution and load more detailed map tiles.
-  viewer.useBrowserRecommendedResolution = false
-  viewer.scene.globe.maximumScreenSpaceError = 1.5
+  if (touchDevice) {
+    makeLighter()
+  } else {
+    // Render at the screen's real resolution and load more detailed map tiles.
+    viewer.useBrowserRecommendedResolution = false
+    viewer.scene.globe.maximumScreenSpaceError = 1.5
+  }
   showMap(mapStyle.value)
   clicks = new ScreenSpaceEventHandler(viewer.scene.canvas)
   clicks.setInputAction(({ position }) => {
@@ -181,7 +199,12 @@ watch(() => props.focusedId, flyToFocused)
 
 <template>
   <div ref="container" class="globe"></div>
-  <ReplayBar v-if="replay" :replay="replay" @exit="emit('exit-replay')" />
+  <component
+    :is="replay.kind === 'pass' ? PassReplayBar : ReplayBar"
+    v-if="replay"
+    :replay="replay"
+    @exit="emit('exit-replay')"
+  />
   <div class="map-switch panel" role="group" aria-label="Map style">
     <button
       v-for="(style, key) in MAP_STYLES"

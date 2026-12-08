@@ -35,15 +35,50 @@ export function sunElevation(observer, date) {
 export function lookAt(satrec, observer, date) {
   const state = propagate(satrec, date)
   if (!state?.position) return null
-  const { elevation, azimuth } = anglesTo(state.position, observer, date)
+  const { elevation, azimuth, rangeSat } = anglesTo(state.position, observer, date)
   if (!Number.isFinite(elevation)) return null
-  return { elevation: toDegrees(elevation), azimuth: toDegrees(azimuth) }
+  return { elevation: toDegrees(elevation), azimuth: toDegrees(azimuth), distanceKm: rangeSat }
+}
+
+function sunlit(satrec, date) {
+  const position = propagate(satrec, date)?.position
+  return Boolean(position) && shadowFraction(sunPos(jday(date)).rsun, position) <= 0.5
+}
+
+/** Where the satellite is in your sky at one moment, and whether you can see it. */
+export function skyAt(satrec, observer, date, minElevation = 10) {
+  const view = lookAt(satrec, observer, date) ?? { elevation: -90, azimuth: 0, distanceKm: 0 }
+  let status = 'You can see it now'
+  if (view.elevation < 0) status = 'Not up yet or already gone'
+  else if (sunElevation(observer, date) > DARK_SUN_ELEVATION) status = 'Sky too bright to see it'
+  else if (!sunlit(satrec, date)) status = "In Earth's shadow, so you cannot see it"
+  else if (view.elevation < minElevation) status = 'Very low, hard to see'
+  return { ...view, status, visible: status === 'You can see it now' }
+}
+
+/** The times (ms) at which the pass around [start, end] rises above and sets below the horizon. */
+export function horizonWindow(satrec, observer, start, end) {
+  const walk = (time, step) => {
+    // At most 20 minutes each way, in case the satellite never sets.
+    for (let i = 0; i < 240; i++) {
+      if (!(lookAt(satrec, observer, new Date(time))?.elevation > 0)) break
+      time += step
+    }
+    return time
+  }
+  return { rise: walk(start, -5000), set: walk(end, 5000) }
 }
 
 export function compass(azimuth) {
   const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
   return names[Math.round(azimuth / 45) % 8]
 }
+
+const COMPASS_NAMES = {
+  N: 'north', NE: 'north-east', E: 'east', SE: 'south-east',
+  S: 'south', SW: 'south-west', W: 'west', NW: 'north-west',
+}
+export const compassName = (azimuth) => COMPASS_NAMES[compass(azimuth)]
 
 /**
  * Can the pass be seen by eye? It needs a dark sky and sunlight on the satellite.
@@ -56,12 +91,11 @@ export function visibility(satrec, observer, pass) {
     const date = new Date(time)
     if (sunElevation(observer, date) > DARK_SUN_ELEVATION) continue
     darkSky = true
-    const position = propagate(satrec, date)?.position
-    if (!position || shadowFraction(sunPos(jday(date)).rsun, position) > 0.5) continue
+    if (!sunlit(satrec, date)) continue
     const elevation = lookAt(satrec, observer, date).elevation
-    visible ??= { start: time, end: time, maxElevation: elevation }
+    visible ??= { start: time, end: time, peak: time, maxElevation: elevation }
     visible.end = time
-    visible.maxElevation = Math.max(visible.maxElevation, elevation)
+    if (elevation > visible.maxElevation) Object.assign(visible, { peak: time, maxElevation: elevation })
   }
   if (visible) return { visible }
   return { hidden: darkSky ? 'shadow' : 'daylight' }

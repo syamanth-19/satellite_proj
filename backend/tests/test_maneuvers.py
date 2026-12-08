@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from app.maneuvers import detect
 
 
-def history(raise_on_day=None, tilt_on_day=None, outlier_on_day=None):
+def history(raise_on_day=None, tilt_on_day=None, outlier_on_day=None, lower_on_day=None):
     """60 days of a decaying orbit with a little noise, two data sets per day."""
     random.seed(1)
     records = []
@@ -13,6 +13,8 @@ def history(raise_on_day=None, tilt_on_day=None, outlier_on_day=None):
         motion = 15.50 + 0.00008 * day + random.gauss(0, 0.000003)
         if raise_on_day is not None and day >= raise_on_day:
             motion -= 0.0035  # raises the orbit by about 1 km
+        if lower_on_day is not None and day >= lower_on_day:
+            motion += 0.0035  # and back down again
         if outlier_on_day == day:
             motion -= 0.01
         inclination = 51.63 + random.gauss(0, 0.0002)
@@ -53,3 +55,8 @@ def test_one_change_across_a_data_gap_with_duplicate_rows_is_reported_once():
     [found] = detect(records)["events"]
     assert found["kind"] == "raise"
     assert found["from"] < found["to"]
+
+
+def test_a_raise_undone_two_days_later_is_two_changes():
+    found = detect(history(raise_on_day=30, lower_on_day=32))["events"]
+    assert [e["kind"] for e in found] == ["lower", "raise"]  # newest first

@@ -28,6 +28,12 @@ UPDATED = "8 December 2026"
 OUTPUT = Path(__file__).with_name("Satellite_Tracker_Reference.pdf")
 
 CHANGES = [
+    ("8 Dec 2026", "Phone layout and lighter graphics on touch devices. Can be opened over the home "
+                   "network."),
+    ("8 Dec 2026", "Animation of sky passes with a sky chart. Pass times now use the time zone of the "
+                   "chosen place."),
+    ("8 Dec 2026", "Sky tonight list with calendar reminders. Orbit change detector tested against "
+                   "official manoeuvre logs, and one missed-change bug fixed."),
     ("8 Dec 2026", "Watchlist and alerts, orbit change detector, re-entry watch, debris search "
                    "and debris view. Space-Track now also supplies history and re-entry messages."),
     ("8 Dec 2026", "Added this reference document."),
@@ -100,6 +106,7 @@ story = [
          "16,080 objects"],
         ["Orbit change detector", "Space-Track history", "One object at a time, 180 days"],
         ["Re-entry watch", "Space-Track messages and low orbits", "(changes daily)"],
+        ["Sky tonight", "CelesTrak", "ISS, Tiangong, Hubble and your selection"],
         ["Map pictures", "EOX and NASA", "(not orbit data)"],
     ], [0.42, 0.32, 0.26]),
     p("For the 16,923 active satellites the orbit data comes from CelesTrak. For the other 16,080 "
@@ -169,6 +176,15 @@ story = [
                   "app online."],
         ["Code", "backend/app/spacetrack.py, history.py, reentry.py"],
     ]),
+    source("International DORIS Service (testing only)", [
+        ["Run by", "An international scientific service for the DORIS tracking system"],
+        ["Website", link("https://ids-doris.org") + ", "
+                    + link("https://ids-doris.org/documents/BC/satellites/", "manoeuvre logs")],
+        ["We get", "The official time and size of every engine firing of some research satellites"],
+        ["Used for", "Checking the orbit change detector (backend/tools/check_detector.py). "
+                     "The app itself does not use it."],
+        ["Account / key", "None"],
+    ]),
     source("EOX Sentinel-2 cloudless (map pictures)", [
         ["Run by", "EOX IT Services GmbH"],
         ["Website", link("https://cloudless.eox.at") + ", "
@@ -215,9 +231,19 @@ story = [
          "SGP4 model, not measured by GPS", "Browser"],
         ["All satellites / All debris", "Two switches. Satellites are light blue, debris orange. "
          "Debris means everything not on the active list: fragments, rocket bodies, inactive and "
-         "unidentified objects. 60 frames per second with both on the development PC; phones not "
-         "tested", "Browser"],
+         "unidentified objects. 60 frames per second with both on the development PC", "Browser"],
+        ["Phone view", "Bottom bar with Satellite, Globe and Sky and more. Touch devices draw fewer "
+         "pixels, 30 frames per second, and move the dots every 5 s. Open over the home network; "
+         "no login, and My location and notifications need https", "Browser"],
         ["Passes", "Next 3 days, above 10 degrees, for a chosen location", "Browser"],
+        ["Sky tonight", "Visible passes over 7 nights for the ISS, Tiangong, Hubble and selected "
+         "objects: when and where to look, with calendar reminders 10 minutes before. 16 passes "
+         "matched the Skyfield library (start within 1 s)", "Browser"],
+        ["Pass animation", "Globe view of the pass over your location with a time slider, and a chart "
+         "of your sky (middle is straight up, edge is the horizon). Runs from rising to setting",
+         "Browser"],
+        ["Time zones", "Passes and Sky tonight use the zone of the chosen place, worked out offline "
+         "(approximate near borders). Other panels use the computer's time zone", "Browser"],
         ["Naked-eye visibility", "Sky dark (Sun 6 degrees below horizon) and satellite sunlit. "
          "Ignores brightness and clouds", "Browser"],
         ["Close approaches", "Skips objects at other altitudes, samples the rest every 60 s, "
@@ -228,11 +254,24 @@ story = [
          "Medium and High risks within 10 km. Browser notifications while the page is open. Only "
          "works while the backend runs", "Backend"],
         ["Orbit change detector", "Finds sudden steps in altitude (0.2 km or more) or tilt (0.01 "
-         "degrees or more) after removing the smooth drift. Misses small or continuous thrust. On "
-         "ISS data it found three raises of about 2 km", "Backend"],
+         "degrees or more) after removing the smooth drift. Misses small or continuous thrust and "
+         "sideways turns of the orbit (test results below)", "Backend"],
         ["Re-entry watch", "Official predictions, plus objects with a lowest point under 250 km. "
          "We do not predict dates ourselves", "Backend"],
     ], [0.2, 0.65, 0.15]),
+
+    h2("Orbit change detector: test against official logs"),
+    p("Eight research satellites (Jason-3, Sentinel-3A and 3B, Sentinel-6A, CryoSat-2, SWOT, "
+      "HaiYang-2C and 2D), 180 days up to 8 December 2026:"),
+    table([
+        ["Official change in height", "Found"],
+        ["0.2 km or more", "2 of 2 (a small sample)"],
+        ["Under 0.05 km (routine fine adjustments)", "2 of 43 (both through their tilt change)"],
+        ["Reported by us but not in the logs", "0"],
+    ], [0.6, 0.4]),
+    p("A reported change can be trusted. An empty list does not mean the satellite never fired "
+      "its engine. The test found one bug (a raise undone two days later was shown only as a "
+      "raise), now fixed."),
 
     h2("Collision risk: levels and assumptions"),
     table([
@@ -259,6 +298,7 @@ story = [
         ["Vue", "3.5", "MIT", "User interface", link("https://vuejs.org")],
         ["CesiumJS", "1.148", "Apache 2.0", "3D globe", link("https://cesium.com/platform/cesiumjs/", "cesium.com")],
         ["satellite.js", "7.2", "MIT", "Orbit maths in the browser", link("https://github.com/shashwatak/satellite-js", "GitHub")],
+        ["tz-lookup", "11.8", "CC0", "Time zone of a location", link("https://github.com/photostructure/tz-lookup", "GitHub")],
         ["Vite", "8.4", "MIT", "Frontend build tool", link("https://vite.dev")],
         ["FastAPI", "0.165", "MIT", "Backend API", link("https://fastapi.tiangolo.com", "fastapi.tiangolo.com")],
         ["Uvicorn", "0.55", "BSD", "Backend server", link("https://www.uvicorn.org", "uvicorn.org")],
@@ -280,7 +320,6 @@ story = [
     h1("6. Ideas for later"),
     bullets(
         "Alerts by email or Telegram (needs the app to be hosted).",
-        "Check the orbit change detector against published manoeuvre records.",
         "Put it online (decided on 8 Dec 2026 to stay offline for now): host the frontend and backend so others can open it by a web address. "
         "Check the EOX and Space-Track terms first.",
     ),

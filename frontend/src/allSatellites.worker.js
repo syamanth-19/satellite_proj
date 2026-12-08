@@ -1,9 +1,7 @@
 // Computes the position of every satellite off the main thread, so the page stays smooth.
 import { eciToEcf, gstime, json2satrec, propagate } from 'satellite.js'
 
-const INTERVAL_MS = 1000
-
-self.onmessage = ({ data: records }) => {
+self.onmessage = ({ data: { records, intervalMs } }) => {
   const satrecs = records.map((record) => json2satrec(record))
 
   const update = () => {
@@ -20,7 +18,7 @@ self.onmessage = ({ data: records }) => {
     })
     const computeMs = performance.now() - started
     self.postMessage({ positions, computeMs }, [positions.buffer])
-    setTimeout(update, Math.max(INTERVAL_MS - computeMs, 100))
+    setTimeout(update, Math.max(intervalMs - computeMs, 100))
   }
   update()
 }

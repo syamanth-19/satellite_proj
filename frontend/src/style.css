@@ -59,14 +59,6 @@ aside {
   color: #7dd3fc;
 }
 
-/* Keep the switch clear of the search panel on narrow screens. */
-@media (max-width: 640px) {
-  .map-switch {
-    top: auto;
-    bottom: 48px;
-  }
-}
-
 input {
   box-sizing: border-box;
   width: 100%;
@@ -338,19 +330,6 @@ ul.results {
   left: 16px;
 }
 
-@media (max-width: 640px) {
-  aside.left {
-    max-height: 55%;
-  }
-
-  aside.right {
-    top: auto;
-    bottom: 100px;
-    max-height: 35%;
-    overflow-y: auto;
-  }
-}
-
 .badge {
   display: inline-block;
   padding: 1px 8px;
@@ -463,6 +442,8 @@ ul.reasons {
 
 .docktabs button {
   flex: 1;
+  padding: 5px 4px;
+  white-space: nowrap;
 }
 
 .panel-head,
@@ -560,4 +541,217 @@ h3 {
 .main-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.pass-now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0;
+}
+
+.pass-now > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sky-chart {
+  flex-shrink: 0;
+  width: 150px;
+}
+
+.sky-chart circle,
+.sky-chart polyline {
+  fill: none;
+}
+
+.sky-chart .horizon {
+  stroke: rgba(255, 255, 255, 0.4);
+}
+
+.sky-chart .ring {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+.sky-chart text {
+  fill: #93a4bb;
+  font-size: 11px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.sky-chart .whole {
+  stroke: #93a4bb;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.sky-chart .seen {
+  stroke: #fde047;
+  stroke-width: 3;
+}
+
+.sky-chart circle.here {
+  fill: #fff;
+  stroke: #000;
+}
+
+.buttons {
+  flex-wrap: wrap;
+}
+
+.phone-nav {
+  display: none;
+}
+
+/* Touch devices: blurring what is behind a moving globe is slow. */
+@media (pointer: coarse) {
+  .panel {
+    background: rgba(12, 16, 24, 0.9);
+    backdrop-filter: none;
+  }
+}
+
+/* Phones, upright or on their side. */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  :root {
+    --nav: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .phone-nav {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    height: var(--nav);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    background: #0c1018;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .phone-nav button {
+    flex: 1;
+    border: 0;
+    background: none;
+    color: #93a4bb;
+    font: inherit;
+  }
+
+  .phone-nav button[aria-pressed='true'] {
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.14);
+  }
+
+  aside.left,
+  aside.right {
+    display: none;
+    position: absolute;
+    top: auto;
+    right: 0;
+    bottom: var(--nav);
+    left: 0;
+    width: auto;
+    max-height: 60dvh;
+    padding: 6px;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  aside.open {
+    display: flex;
+  }
+
+  /* The sheet scrolls as a whole; lists inside it should not scroll on their own. */
+  ul.results,
+  .tracked {
+    max-height: none;
+  }
+
+  .map-switch {
+    top: 8px;
+    right: 8px;
+  }
+
+  /* 16px stops phones zooming in when a box is tapped. */
+  input,
+  select {
+    font-size: 16px;
+  }
+
+  /* Big enough to hit with a finger. */
+  .tabs button,
+  .action,
+  li button,
+  .results .action {
+    min-height: 40px;
+  }
+
+  .switches button {
+    min-height: 36px;
+  }
+
+  .replay {
+    bottom: calc(var(--nav) + 6px);
+    left: 6px;
+    right: 6px;
+    width: auto;
+    padding: 10px;
+    transform: none;
+  }
+
+  .sky-chart {
+    width: 108px;
+  }
+
+  /* The map credits must stay readable above the buttons. */
+  .cesium-viewer-bottom {
+    bottom: var(--nav) !important;
+  }
+}
+
+/* On its side, a phone is wide but short: keep the sheet to one half. */
+@media (pointer: coarse) and (max-height: 500px) {
+  aside.left,
+  aside.right {
+    right: auto;
+    width: min(380px, 100vw);
+    max-height: calc(100dvh - var(--nav));
+  }
+
+  .replay {
+    right: auto;
+    width: min(350px, calc(100vw - 12px));
+    max-height: calc(100dvh - var(--nav) - 12px);
+    overflow-y: auto;
+  }
+
+  .replay .sky-chart {
+    width: 86px;
+  }
+
+  .replay .action,
+  .replay .tabs button {
+    min-height: 32px;
+  }
+
+  .replay .tabs {
+    gap: 0;
+  }
+
+  .replay .tabs button {
+    padding: 4px 7px;
+  }
+
+  .replay .pass-now {
+    margin: 2px 0;
+    font-size: 13px;
+  }
 }

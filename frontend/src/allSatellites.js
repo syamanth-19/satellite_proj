@@ -1,5 +1,6 @@
 // Draws a whole catalog as small dots.
 import { Cartesian3, Color, PointPrimitiveCollection } from 'cesium'
+import { touchDevice } from './device.js'
 
 /** Returns a function that removes the dots again. */
 export function showAllSatellites(viewer, records, cssColor) {
@@ -17,7 +18,8 @@ export function showAllSatellites(viewer, records, cssColor) {
       if (dot.show) dot.position = Cartesian3.fromElements(x, positions[i * 3 + 1], positions[i * 3 + 2], scratch)
     })
   }
-  worker.postMessage(records)
+  // Moving thousands of dots causes a short hitch, so phones do it less often.
+  worker.postMessage({ records, intervalMs: touchDevice ? 5000 : 1000 })
 
   return () => {
     worker.terminate()

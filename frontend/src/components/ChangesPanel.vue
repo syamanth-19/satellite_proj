@@ -51,8 +51,9 @@ async function run() {
       </li>
     </ul>
     <p class="hint">
-      Small firings and slow, continuous thrust may not show up. A change does not tell us why it
-      was made, for example whether it was to dodge something.
+      Height changes under about 0.2 km, slow continuous thrust and sideways turns of the orbit
+      do not show up. So "no changes" does not mean no engine firing. A change does not tell us why
+      it was made, for example whether it was to dodge something.
     </p>
   </template>
 </template>

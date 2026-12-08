@@ -5,13 +5,11 @@ import {
   CallbackProperty,
   Cartesian2,
   Cartesian3,
-  ClockRange,
-  ClockStep,
   Color,
   JulianDate,
 } from 'cesium'
 import { propagate } from 'satellite.js'
-import { shallowReactive } from 'vue'
+import { playClock } from './clock.js'
 import { positionAt, toSatrec } from './orbit.js'
 
 export const WINDOW_SECONDS = 60
@@ -74,50 +72,18 @@ export function startReplay(viewer, { target, other, time, color }) {
     },
   })
 
-  const { clock } = viewer
-  clock.startTime = shift(-WINDOW_SECONDS)
-  clock.stopTime = shift(WINDOW_SECONDS)
-  clock.currentTime = shift(START_AT)
-  clock.clockRange = ClockRange.LOOP_STOP
-  clock.clockStep = ClockStep.SYSTEM_CLOCK_MULTIPLIER
-  clock.multiplier = 1
-  clock.shouldAnimate = true
-
   // The camera follows the selected satellite.
   objects[0].viewFrom = new Cartesian3(0, -220_000, 160_000)
   viewer.trackedEntity = objects[0]
 
-  const state = shallowReactive({ seconds: START_AT, distanceKm: null, playing: true, speed: 1 })
-  const update = () => {
-    state.seconds = JulianDate.secondsDifference(clock.currentTime, closest)
-    state.distanceKm = separationKm(...satrecs, JulianDate.toDate(clock.currentTime))
-  }
-  const stopListening = clock.onTick.addEventListener(update)
-  update()
+  const player = playClock(viewer, {
+    zero: new Date(time),
+    from: -WINDOW_SECONDS,
+    to: WINDOW_SECONDS,
+    at: START_AT,
+    speed: 1,
+    read: (_seconds, date) => ({ distanceKm: separationKm(...satrecs, date) }),
+  })
 
-  return {
-    state,
-    colors,
-    names: records.map((record) => record.OBJECT_NAME),
-    seek(seconds) {
-      this.setPlaying(false)
-      clock.currentTime = shift(seconds)
-      update()
-    },
-    setPlaying(playing) {
-      clock.shouldAnimate = state.playing = playing
-    },
-    setSpeed(speed) {
-      clock.multiplier = state.speed = speed
-    },
-    stop() {
-      stopListening()
-      viewer.trackedEntity = undefined
-      viewer.entities.removeAll()
-      clock.clockRange = ClockRange.UNBOUNDED
-      clock.currentTime = JulianDate.now()
-      clock.multiplier = 1
-      clock.shouldAnimate = true
-    },
-  }
+  return Object.assign(player, { colors, names: records.map((record) => record.OBJECT_NAME) })
 }
