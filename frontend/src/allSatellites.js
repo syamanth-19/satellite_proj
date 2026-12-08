@@ -1,0 +1,26 @@
+// Draws every satellite as a small dot.
+import { Cartesian3, Color, PointPrimitiveCollection } from 'cesium'
+
+/** Returns a function that removes the dots again. */
+export function showAllSatellites(viewer, records) {
+  // One batched collection is far cheaper than one Cesium entity per satellite.
+  const points = viewer.scene.primitives.add(new PointPrimitiveCollection())
+  const color = Color.fromCssColorString('#7dd3fc').withAlpha(0.8)
+  const dots = records.map((record) => points.add({ id: record, show: false, pixelSize: 2.5, color }))
+
+  const worker = new Worker(new URL('./allSatellites.worker.js', import.meta.url), { type: 'module' })
+  const scratch = new Cartesian3()
+  worker.onmessage = ({ data: { positions } }) => {
+    dots.forEach((dot, i) => {
+      const x = positions[i * 3]
+      dot.show = !Number.isNaN(x)
+      if (dot.show) dot.position = Cartesian3.fromElements(x, positions[i * 3 + 1], positions[i * 3 + 2], scratch)
+    })
+  }
+  worker.postMessage(records)
+
+  return () => {
+    worker.terminate()
+    viewer.scene.primitives.remove(points)
+  }
+}

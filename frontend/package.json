@@ -1,0 +1,24 @@
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "predev": "node scripts/copy-cesium.js",
+    "prebuild": "node scripts/copy-cesium.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "cesium": "^1.148.1",
+    "satellite.js": "^7.2.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.1"
+  }
+}

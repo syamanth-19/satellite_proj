@@ -1,0 +1,168 @@
+<script setup>
+import {
+  ArcType,
+  buildModuleUrl,
+  CallbackPositionProperty,
+  Cartesian2,
+  Cartesian3,
+  Color,
+  ImageryLayer,
+  JulianDate,
+  ScreenSpaceEventHandler,
+  ScreenSpaceEventType,
+  TileMapServiceImageryProvider,
+  Viewer,
+} from 'cesium'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { showAllSatellites } from '../allSatellites.js'
+import { createLayer, MAP_STYLES } from '../mapStyles.js'
+import { orbitTrack, positionAt, toSatrec } from '../orbit.js'
+
+const props = defineProps({
+  tracked: { type: Array, required: true },
+  focusedId: { type: Number, default: null },
+  allRecords: { type: Array, default: null },
+})
+const emit = defineEmits(['pick'])
+
+const container = ref(null)
+const mapStyle = ref('dark')
+let viewer
+let mapLayer
+let timer
+let clicks
+let removeAllDots
+
+const toCartesian = (p) => Cartesian3.fromDegrees(p.longitude, p.latitude, p.altitudeKm * 1000)
+
+function showMap(key) {
+  if (mapLayer) viewer.imageryLayers.remove(mapLayer)
+  mapLayer = viewer.imageryLayers.add(createLayer(key))
+  // The online maps stop short of the poles, so tone the offline map to match.
+  const base = viewer.imageryLayers.get(0)
+  base.brightness = MAP_STYLES[key].poleBrightness
+  base.saturation = 0.4
+}
+
+function drawSatellite({ record, color }, focused) {
+  const satrec = toSatrec(record)
+  const now = new Date()
+  if (!positionAt(satrec, now)) return
+
+  const track = orbitTrack(satrec, record, now)
+  const paint = Color.fromCssColorString(color)
+
+  viewer.entities.add({
+    position: new CallbackPositionProperty((time) => {
+      const point = positionAt(satrec, JulianDate.toDate(time))
+      return point ? toCartesian(point) : undefined
+    }, false),
+    point: { pixelSize: focused ? 13 : 9, color: paint, outlineColor: Color.BLACK, outlineWidth: 2 },
+    label: { text: record.OBJECT_NAME, font: '14px sans-serif', pixelOffset: new Cartesian2(0, -22) },
+  })
+  // The orbit in space.
+  viewer.entities.add({
+    polyline: {
+      positions: track.map(toCartesian),
+      width: focused ? 2.5 : 1.5,
+      material: paint.withAlpha(focused ? 1 : 0.6),
+      arcType: ArcType.NONE,
+    },
+  })
+  // Only the focused satellite gets its path on the ground, to avoid clutter.
+  if (focused) {
+    viewer.entities.add({
+      polyline: {
+        positions: Cartesian3.fromDegreesArray(track.flatMap((p) => [p.longitude, p.latitude])),
+        width: 1,
+        material: paint.withAlpha(0.5),
+      },
+    })
+  }
+}
+
+function draw() {
+  viewer.entities.removeAll()
+  for (const item of props.tracked) {
+    drawSatellite(item, item.record.NORAD_CAT_ID === props.focusedId)
+  }
+}
+
+function flyToFocused() {
+  const item = props.tracked.find((t) => t.record.NORAD_CAT_ID === props.focusedId)
+  if (!item) return
+  const current = positionAt(toSatrec(item.record), new Date())
+  if (!current) return
+  const height = Math.max(current.altitudeKm * 2000, 12_000_000)
+  viewer.camera.flyTo({
+    destination: Cartesian3.fromDegrees(current.longitude, current.latitude, height),
+  })
+}
+
+function updateAllDots() {
+  removeAllDots?.()
+  removeAllDots = props.allRecords ? showAllSatellites(viewer, props.allRecords) : null
+}
+
+onMounted(() => {
+  viewer = new Viewer(container.value, {
+    // Bundled offline map, so no Cesium account or API key is needed.
+    baseLayer: ImageryLayer.fromProviderAsync(
+      TileMapServiceImageryProvider.fromUrl(buildModuleUrl('Assets/Textures/NaturalEarthII')),
+    ),
+    animation: false,
+    baseLayerPicker: false,
+    fullscreenButton: false,
+    geocoder: false,
+    homeButton: false,
+    infoBox: false,
+    navigationHelpButton: false,
+    sceneModePicker: false,
+    selectionIndicator: false,
+    timeline: false,
+    shouldAnimate: true,
+  })
+  // Render at the screen's real resolution and load more detailed map tiles.
+  viewer.useBrowserRecommendedResolution = false
+  viewer.scene.globe.maximumScreenSpaceError = 1.5
+  showMap(mapStyle.value)
+  clicks = new ScreenSpaceEventHandler(viewer.scene.canvas)
+  clicks.setInputAction(({ position }) => {
+    // Only the "all satellites" dots carry an orbit record as their id.
+    const record = viewer.scene.pick(position)?.id
+    if (record?.NORAD_CAT_ID) emit('pick', record)
+  }, ScreenSpaceEventType.LEFT_CLICK)
+  updateAllDots()
+  draw()
+  flyToFocused()
+  // Move the orbit line along as time passes.
+  timer = setInterval(draw, 60_000)
+})
+
+onBeforeUnmount(() => {
+  clearInterval(timer)
+  clicks.destroy()
+  removeAllDots?.()
+  viewer.destroy()
+})
+
+watch(mapStyle, showMap)
+watch(() => props.allRecords, updateAllDots)
+watch(() => [props.tracked, props.focusedId], draw)
+watch(() => props.focusedId, flyToFocused)
+</script>
+
+<template>
+  <div ref="container" class="globe"></div>
+  <div class="map-switch panel" role="group" aria-label="Map style">
+    <button
+      v-for="(style, key) in MAP_STYLES"
+      :key="key"
+      type="button"
+      :aria-pressed="mapStyle === key"
+      @click="mapStyle = key"
+    >
+      {{ style.label }}
+    </button>
+  </div>
+</template>
