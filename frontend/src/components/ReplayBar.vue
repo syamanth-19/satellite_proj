@@ -18,7 +18,7 @@ const SPEEDS = [0.1, 1, 5]
       <button type="button" class="action" @click="$emit('exit')">Back to live</button>
     </div>
     <p class="replay-numbers">
-      <strong>{{ replay.state.distanceKm?.toFixed(2) ?? '–' }} km apart</strong>
+      <strong><span class="num">{{ replay.state.distanceKm?.toFixed(2) ?? '–' }} km</span> apart</strong>
       <span>
         {{ Math.abs(replay.state.seconds).toFixed(1) }} s
         {{ replay.state.seconds < 0 ? 'before' : 'after' }} closest approach

@@ -15,7 +15,13 @@ Passes also say whether you can see them by eye (dark sky and sunlit satellite).
 - **Re-entry watch:** official predictions and very low orbits (needs Space-Track for predictions).
 - **Sky tonight:** what you can see by eye from your location over 7 nights, with calendar reminders.
   **Animate** plays a pass on the globe and on a chart of your sky. Pass times use the time zone of
-  the chosen place.
+  the chosen place. Each pass shows the cloud forecast.
+- **My field:** paste the coordinates of a field, lake or site to see real Sentinel-2 pictures of it,
+  how green it has been over 6 or 12 months (NDVI), and when the next pictures will be taken, with
+  the cloud forecast. Needs internet. The spot is sent to Microsoft's Planetary Computer; the
+  weather service (Open-Meteo, free for non-commercial use) gets it rounded to about 10 km.
+- **Full screen:** either side panel can be opened over the globe as a see-through sheet.
+  Esc closes it.
 
 `backend/data/` holds your watchlist and downloaded histories. Do not delete `data/history/`:
 Space-Track allows each history to be downloaded only once.

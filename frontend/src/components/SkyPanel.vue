@@ -5,6 +5,7 @@ import { describe, downloadCalendar } from '../calendar.js'
 import { localTime } from '../format.js'
 import { BRIGHT, endOfTonight, visiblePasses } from '../sky.js'
 import { zoneAt, zoneName } from '../timezone.js'
+import { cloudAt, fetchClouds } from '../weather.js'
 import { useObserver } from '../useObserver.js'
 import LocationPicker from './LocationPicker.vue'
 
@@ -54,6 +55,31 @@ async function search() {
 
 watch([observer, trackedKey], search, { immediate: true })
 
+const clouds = shallowRef(null)
+const weatherProblem = ref(false)
+watch(
+  observer,
+  async (place) => {
+    clouds.value = null
+    weatherProblem.value = false
+    if (!place) return
+    try {
+      const forecast = await fetchClouds(place)
+      if (place === observer.value) clouds.value = forecast
+    } catch {
+      if (place === observer.value) weatherProblem.value = true
+    }
+  },
+  { immediate: true },
+)
+// Whether it is worth stepping outside, going by the forecast.
+const ADVICE = {
+  Clear: 'go and look',
+  'Partly cloudy': 'you might see it',
+  Cloudy: 'you probably will not see it',
+}
+const sky = (pass) => cloudAt(clouds.value, pass.peak.time)
+
 const sections = computed(() =>
   result.value
     ? [
@@ -78,10 +104,13 @@ const minutes = (pass) => Math.max(1, Math.round((pass.end.time - pass.start.tim
       <p v-if="!section.passes.length" class="hint">Nothing to see.</p>
       <ul v-else class="results">
         <li v-for="pass in section.passes" :key="`${pass.record.NORAD_CAT_ID}-${pass.start.time}`">
-          <strong>{{ localTime(pass.start.time, timeZone) }} · {{ pass.name }}</strong>
+          <strong><span class="num">{{ localTime(pass.start.time, timeZone) }}</span> · {{ pass.name }}</strong>
           <span>{{ describe(pass) }}</span>
+          <span v-if="sky(pass)" :class="{ visible: sky(pass).label === 'Clear' }">
+            {{ sky(pass).label }} (<b class="num">{{ sky(pass).percent }}%</b> cloud): {{ ADVICE[sky(pass).label] }}
+          </span>
           <small>
-            About {{ minutes(pass) }} min ·
+            About <b class="num">{{ minutes(pass) }} min</b> ·
             {{ BRIGHT[pass.record.NORAD_CAT_ID]?.note ?? 'May be too faint to see' }}
           </small>
           <div class="buttons">
@@ -104,10 +133,15 @@ const minutes = (pass) => Math.max(1, Math.round((pass.end.time - pass.start.tim
     >
       Add all {{ everything.length }} to calendar
     </button>
+    <p v-if="weatherProblem" class="message">Cloud forecast is not available now.</p>
+    <p v-else class="hint">
+      Cloud forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+      (your location is sent rounded to about 10 km).
+    </p>
     <p class="hint">
       Covers the ISS, Tiangong, Hubble and the objects you have selected. "10° up" is about the
-      width of your fist held at arm's length. Clouds are not checked. Check again on the day:
-      times shift when a satellite changes its orbit.
+      width of your fist held at arm's length. Check again on the day: the cloud forecast changes,
+      and times shift when a satellite changes its orbit.
     </p>
   </template>
 </template>

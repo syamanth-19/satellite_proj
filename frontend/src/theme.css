@@ -1,0 +1,401 @@
+/* The cyber look: neon edges and a technical font, no glow. Layout stays in style.css.
+   Delete the import in main.js to go back to the plain look.
+   Nothing here moves on its own, so phones stay smooth. */
+
+:root {
+  --cyan: #22e4ff;
+  --pink: #ff3df2;
+  --violet: #7c5cff;
+  --green: #39ff9c;
+  --text: #f2f9ff;
+  --soft: #bfe3f5;
+  --edge: rgba(34, 228, 255, 0.38);
+  --line: rgba(34, 228, 255, 0.16);
+  color-scheme: dark;
+}
+
+body {
+  color: var(--text);
+  font: 500 16px/1.35 Rajdhani, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+::selection {
+  background: var(--pink);
+  color: #fff;
+}
+
+/* ---- Panels: dark glass, cyan bracket top-left, pink bracket bottom-right ---- */
+.panel {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--cyan), var(--cyan)) left top / 22px 2px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) left top / 2px 22px no-repeat,
+    linear-gradient(var(--pink), var(--pink)) right bottom / 22px 2px no-repeat,
+    linear-gradient(var(--pink), var(--pink)) right bottom / 2px 22px no-repeat,
+    linear-gradient(160deg, rgba(9, 30, 54, 0.9), rgba(10, 8, 28, 0.92));
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+}
+
+h2,
+h3,
+.replay-head strong {
+  font-family: Orbitron, Rajdhani, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h2 {
+  color: var(--cyan);
+  font-size: 14px;
+}
+
+h3 {
+  color: var(--cyan);
+  font-size: 12px;
+}
+
+.replay-head strong {
+  font-size: 13px;
+}
+
+small,
+dt,
+.hint,
+label {
+  color: var(--soft);
+}
+
+.hint {
+  font-size: 14px;
+}
+
+a,
+summary,
+.link {
+  color: var(--cyan);
+}
+
+.link.muted {
+  color: var(--soft);
+}
+
+/* ---- Readouts ---- */
+dl {
+  row-gap: 0;
+}
+
+dt,
+dd {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+dt {
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+dd {
+  color: #fff;
+  font-weight: 700;
+}
+
+dl {
+  column-gap: 0;
+}
+
+dd {
+  padding-left: 12px;
+}
+
+/* ---- Buttons and tabs ---- */
+.tabs button,
+.action,
+.expand,
+.map-switch button {
+  border-radius: 4px;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  transition:
+    box-shadow 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.tabs button,
+.map-switch button {
+  border: 1px solid transparent;
+  color: var(--soft);
+}
+
+.action,
+.expand {
+  border: 1px solid var(--edge);
+  background: rgba(34, 228, 255, 0.09);
+  color: var(--text);
+}
+
+.expand {
+  background: rgba(8, 18, 36, 0.85);
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.tabs button:hover,
+.map-switch button:hover,
+.action:hover:enabled,
+.expand:hover {
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.tabs button[aria-pressed='true'],
+.map-switch button[aria-pressed='true'],
+.phone-nav button[aria-pressed='true'] {
+  border-color: var(--cyan);
+  background: linear-gradient(120deg, rgba(34, 228, 255, 0.32), rgba(124, 92, 255, 0.45));
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--pink);
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 1px;
+}
+
+/* ---- Inputs ---- */
+input,
+select,
+label input,
+label select {
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background-color: rgba(2, 10, 24, 0.85);
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 600;
+}
+
+input::placeholder {
+  color: #8fc4dc;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--cyan);
+  outline: none;
+}
+
+input[type='range'] {
+  border: 0;
+  accent-color: var(--cyan);
+}
+
+/* ---- Lists ---- */
+li button {
+  border-left: 2px solid transparent;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+li button:hover,
+li button:focus-visible {
+  border-left-color: var(--cyan);
+  background: rgba(34, 228, 255, 0.14);
+}
+
+.tracked .name[aria-pressed='true'] {
+  border-left-color: var(--pink);
+  background: linear-gradient(90deg, rgba(34, 228, 255, 0.25), transparent);
+}
+
+.results li {
+  border-top-color: var(--line);
+}
+
+.visible {
+  color: #fff35c;
+}
+
+/* ---- Switches ---- */
+.knob {
+  background: #223652;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+[aria-checked='true'] .knob {
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+}
+
+/* ---- Badges and charts ---- */
+.badge {
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.badge.new {
+  background: var(--pink);
+}
+
+.chart .line {
+  stroke: var(--cyan);
+}
+
+.chart .point,
+.chart .dot {
+  fill: var(--cyan);
+}
+
+.chart .grid {
+  stroke: var(--line);
+}
+
+.chart text,
+.sky-chart text {
+  fill: var(--soft);
+  font-family: Rajdhani, sans-serif;
+  font-weight: 600;
+}
+
+.sky-chart .horizon {
+  stroke: var(--cyan);
+}
+
+.sky-chart .ring {
+  stroke: var(--line);
+}
+
+.field-picture {
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
+.field-picture span {
+  border-color: var(--cyan);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 228, 255, 0.5) transparent;
+}
+
+/* ---- Full screen sheet ---- */
+aside.left.full,
+aside.right.full {
+  border-color: var(--edge);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(14, 52, 86, 0.45), rgba(40, 10, 62, 0.5));
+}
+
+aside.full .panel {
+  background: rgba(6, 16, 34, 0.55);
+}
+
+/* ---- Phone ---- */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  .phone-nav {
+    background: #081224;
+    border-top: 1px solid var(--cyan);
+  }
+
+  .phone-nav button {
+    color: var(--soft);
+    font-family: inherit;
+    font-weight: 600;
+  }
+
+  .docktabs button {
+    font-size: 13px;
+  }
+}
+
+@media (pointer: coarse) {
+
+  aside.left.full,
+  aside.right.full {
+    background: linear-gradient(135deg, rgba(10, 36, 62, 0.86), rgba(30, 8, 48, 0.9));
+  }
+}
+
+/* This font runs small, so the little buttons get a size up. */
+.results .action {
+  font-size: 14px;
+}
+
+/* ---- Every button has a visible border ---- */
+button,
+li button,
+.tabs button,
+.map-switch button,
+.switches button,
+.phone-nav button,
+button.link {
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
+.tabs button:hover,
+.map-switch button:hover,
+button:hover:enabled,
+.tabs button[aria-pressed='true'],
+.map-switch button[aria-pressed='true'],
+.phone-nav button[aria-pressed='true'] {
+  border-color: var(--cyan);
+}
+
+.docktabs,
+.map-switch {
+  gap: 5px;
+}
+
+li button {
+  margin-bottom: 4px;
+}
+
+.tracked .remove {
+  margin-left: 4px;
+}
+
+.switches button {
+  padding: 4px 8px;
+}
+
+button.link {
+  padding: 2px 8px;
+}
+
+.phone-nav button {
+  margin: 4px 3px;
+}
+
+/* Keeps the Watch button off the tabs under it. */
+.panel-head {
+  margin-bottom: 6px;
+}
+
+/* ---- Full screen: the same on both sides ---- */
+aside.left > button.expand,
+aside.right > button.expand {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+aside.left.full,
+aside.right.full {
+  border: 2px solid var(--cyan);
+}
+
+/* ---- Green for the numbers that matter ---- */
+dd,
+.num {
+  color: var(--green);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

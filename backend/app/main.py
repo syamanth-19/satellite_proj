@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from . import maneuvers, reentry, spacetrack, watchlist
+from . import maneuvers, pictures, reentry, spacetrack, watchlist
 from .catalog import Catalog, CatalogUnavailable, download, group_url, search
 from .history import History, HistoryUnavailable
 from .risk import ASSUMPTIONS
@@ -149,6 +149,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="Satellite Tracker API", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=10_000)
+app.include_router(pictures.router)
 
 
 Kind = Literal["active", "debris", "all"]

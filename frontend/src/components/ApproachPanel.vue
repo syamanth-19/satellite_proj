@@ -87,7 +87,7 @@ async function run() {
           {{ event.record.OBJECT_NAME }}
         </strong>
         <span>{{ localTime(event.time) }}</span>
-        <span>{{ event.miss_km.toFixed(2) }} km apart · {{ event.speed_km_s.toFixed(1) }} km/s</span>
+        <span><b class="num">{{ event.miss_km.toFixed(2) }} km</b> apart · <b class="num">{{ event.speed_km_s.toFixed(1) }} km/s</b></span>
         <details>
           <summary>Why {{ LEVELS[event.level] }}?</summary>
           <ul class="reasons">

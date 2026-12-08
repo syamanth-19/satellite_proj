@@ -71,7 +71,7 @@ const LEVELS = { high: 'High', medium: 'Medium' }
             <span v-if="alert.new" class="badge new">New</span>
             {{ alert.record.OBJECT_NAME }}
           </strong>
-          <span>{{ localTime(alert.time) }} · {{ alert.miss_km.toFixed(2) }} km</span>
+          <span>{{ localTime(alert.time) }} · <b class="num">{{ alert.miss_km.toFixed(2) }} km</b></span>
           <details>
             <summary>Why?</summary>
             <ul class="reasons">

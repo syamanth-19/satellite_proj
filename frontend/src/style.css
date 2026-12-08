@@ -10,7 +10,7 @@ body,
 
 body {
   background: #000;
-  color: #e8eef6;
+  color: #f5f8fc;
   font: 14px/1.4 system-ui, sans-serif;
 }
 
@@ -49,7 +49,7 @@ aside {
   border: 0;
   border-radius: 10px;
   background: none;
-  color: #93a4bb;
+  color: #c6d3e6;
   font: inherit;
   cursor: pointer;
 }
@@ -98,9 +98,13 @@ li button:focus-visible {
   background: #22324a;
 }
 
+input::placeholder {
+  color: #a9b8ce;
+}
+
 small,
 dt {
-  color: #93a4bb;
+  color: #c6d3e6;
 }
 
 h2 {
@@ -149,7 +153,7 @@ dd {
 
 .tracked .remove {
   width: auto;
-  color: #93a4bb;
+  color: #c6d3e6;
 }
 
 .tracked i {
@@ -165,13 +169,14 @@ aside > * {
 
 aside.left {
   left: 12px;
+  width: clamp(300px, 30vw, 420px);
 }
 
 /* Sits under the map style buttons. */
 aside.right {
   top: 64px;
   right: 12px;
-  width: min(300px, calc(100vw - 24px));
+  width: clamp(290px, 30vw, 400px);
   max-height: calc(100% - 110px);
   align-items: stretch;
   pointer-events: none;
@@ -206,7 +211,7 @@ aside.right > * {
 .tabs button {
   padding: 5px 10px;
   background: none;
-  color: #93a4bb;
+  color: #c6d3e6;
 }
 
 .tabs button[aria-pressed='true'] {
@@ -231,7 +236,7 @@ label {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #93a4bb;
+  color: #c6d3e6;
 }
 
 label input,
@@ -249,7 +254,7 @@ select {
 
 .hint {
   margin: 8px 0;
-  color: #93a4bb;
+  color: #c6d3e6;
   font-size: 13px;
 }
 
@@ -436,6 +441,8 @@ ul.reasons {
 }
 
 .docktabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   margin: 0;
   padding: 4px;
 }
@@ -472,7 +479,7 @@ ul.reasons {
 }
 
 .link.muted {
-  color: #93a4bb;
+  color: #c6d3e6;
 }
 
 .badge.new {
@@ -493,7 +500,7 @@ h3 {
 .chart figcaption {
   display: flex;
   justify-content: space-between;
-  color: #93a4bb;
+  color: #c6d3e6;
   font-size: 12px;
 }
 
@@ -504,7 +511,7 @@ h3 {
 }
 
 .chart text {
-  fill: #93a4bb;
+  fill: #c6d3e6;
   font-size: 9px;
 }
 
@@ -580,14 +587,14 @@ h3 {
 }
 
 .sky-chart text {
-  fill: #93a4bb;
+  fill: #c6d3e6;
   font-size: 11px;
   text-anchor: middle;
   dominant-baseline: middle;
 }
 
 .sky-chart .whole {
-  stroke: #93a4bb;
+  stroke: #c6d3e6;
   stroke-width: 1.5;
   stroke-dasharray: 3 3;
 }
@@ -608,6 +615,45 @@ h3 {
 
 .phone-nav {
   display: none;
+}
+
+a {
+  color: #7dd3fc;
+}
+
+.row > .narrow {
+  flex: none;
+}
+
+.field-picture {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0d121b;
+  cursor: crosshair;
+}
+
+.field-picture img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* The square being measured, in the middle of the picture. */
+.field-picture span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #000;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.chart .point {
+  fill: #3987e5;
 }
 
 /* Touch devices: blurring what is behind a moving globe is slow. */
@@ -639,7 +685,7 @@ h3 {
     flex: 1;
     border: 0;
     background: none;
-    color: #93a4bb;
+    color: #c6d3e6;
     font: inherit;
   }
 
@@ -698,6 +744,33 @@ h3 {
     min-height: 36px;
   }
 
+  /* Keep the switches and the menu short, so the results below have room. */
+  .switches {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 18px;
+  }
+
+  .switches button {
+    flex: 1;
+  }
+
+  .switches small {
+    width: 100%;
+    order: 1;
+  }
+
+  .docktabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .docktabs button {
+    padding: 4px 2px;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
   .replay {
     bottom: calc(var(--nav) + 6px);
     left: 6px;
@@ -753,5 +826,127 @@ h3 {
   .replay .pass-now {
     margin: 2px 0;
     font-size: 13px;
+  }
+}
+
+.expand {
+  align-self: flex-end;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(12, 16, 24, 0.7);
+  color: #c6d3e6;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* On the side of the panel nearest the middle of the screen. */
+aside.right > .expand {
+  align-self: flex-start;
+}
+
+aside.left > .expand {
+  align-self: flex-end;
+}
+
+/* One side opened over the whole screen: frosted glass with the globe behind. */
+aside.left.full,
+aside.right.full {
+  position: absolute;
+  inset: 12px;
+  z-index: 5;
+  width: auto;
+  max-height: none;
+  box-sizing: border-box;
+  padding: 16px;
+  gap: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(40, 56, 84, 0.45), rgba(10, 14, 22, 0.55));
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(140%);
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+
+aside.full > .expand {
+  align-self: center;
+  font-size: 13px;
+}
+
+/* The panels inside are lighter sheets on the glass, without blurring a second time. */
+aside.full .panel {
+  background: rgba(10, 14, 22, 0.45);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+aside.full ul.results,
+aside.full .tracked {
+  max-height: none;
+}
+
+aside.full ul.results:not(.reasons) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  column-gap: 16px;
+}
+
+/* Pictures and charts should not grow without limit. */
+aside.full .field-picture,
+aside.full .chart {
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+/* The whole picture should fit on a laptop screen. */
+aside.full .field-picture {
+  max-width: min(560px, 55vh);
+}
+
+/* Wide screens: controls in one column, results beside them. */
+@media (min-width: 900px) and (min-height: 501px) {
+  aside.left.full,
+  aside.right.full {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 860px);
+    grid-template-rows: repeat(4, auto) 1fr;
+    justify-content: center;
+    align-content: start;
+  }
+
+  aside.full > * {
+    grid-column: 1;
+  }
+
+  aside.full > .expand {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  aside.full > .main {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    align-self: start;
+  }
+}
+
+/* Phones keep the bottom buttons in view. */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  aside.left.full,
+  aside.right.full {
+    inset: 0 0 var(--nav) 0;
+    padding: 10px;
+    border-radius: 0;
+  }
+}
+
+/* Blurring a moving globe over the whole screen is too slow on phones. */
+@media (pointer: coarse) {
+  aside.left.full,
+  aside.right.full {
+    background: linear-gradient(135deg, rgba(30, 44, 70, 0.82), rgba(8, 12, 20, 0.88));
+    backdrop-filter: none;
   }
 }

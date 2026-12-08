@@ -24,10 +24,17 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-UPDATED = "8 December 2026"
+UPDATED = "9 December 2026"
 OUTPUT = Path(__file__).with_name("Satellite_Tracker_Reference.pdf")
 
 CHANGES = [
+    ("9 Dec 2026", "Removed the glow effects from the theme. Important numbers are green."),
+    ("9 Dec 2026", "Cyber theme: neon panels and bundled fonts. Colours and fonts are in "
+                   "frontend/src/theme.css."),
+    ("9 Dec 2026", "Wider side panels, with a full-screen glass view for each. My field pictures "
+                   "now come through the backend."),
+    ("9 Dec 2026", "My field: satellite pictures and greenness of any spot, and when the next "
+                   "pictures are taken. Cloud forecast added to Sky tonight."),
     ("8 Dec 2026", "Phone layout and lighter graphics on touch devices. Can be opened over the home "
                    "network."),
     ("8 Dec 2026", "Animation of sky passes with a sky chart. Pass times now use the time zone of the "
@@ -107,6 +114,9 @@ story = [
         ["Orbit change detector", "Space-Track history", "One object at a time, 180 days"],
         ["Re-entry watch", "Space-Track messages and low orbits", "(changes daily)"],
         ["Sky tonight", "CelesTrak", "ISS, Tiangong, Hubble and your selection"],
+        ["My field: pictures and greenness", "Microsoft Planetary Computer", "(not orbit data)"],
+        ["My field: next pictures", "CelesTrak", "6 imaging satellites"],
+        ["Cloud forecast", "Open-Meteo", "(not orbit data)"],
         ["Map pictures", "EOX and NASA", "(not orbit data)"],
     ], [0.42, 0.32, 0.26]),
     p("For the 16,923 active satellites the orbit data comes from CelesTrak. For the other 16,080 "
@@ -176,6 +186,34 @@ story = [
                   "app online."],
         ["Code", "backend/app/spacetrack.py, history.py, reentry.py"],
     ]),
+    source("Microsoft Planetary Computer (My field pictures)", [
+        ["Run by", "Microsoft"],
+        ["Website", link("https://planetarycomputer.microsoft.com")],
+        ["We get", "Which days have a Sentinel-2 picture of a spot, a cut-out of the picture, and "
+                   "average greenness over the cloud-free pixels. About 100 kB for 6 months."],
+        ["Used for", "My field"],
+        ["Account / key", "None. Free."],
+        ["Privacy", "The exact spot is sent to them. The browser asks our backend, which asks them."],
+        ["Known gaps", "A few single dates fail to load. Its Landsat 8 archive was missing late "
+                       "November 2026 (we do not use its Landsat pictures)."],
+        ["Terms", "Sentinel data is free to use with the credit: contains modified Copernicus "
+                  "Sentinel data. The free service has no uptime promise."],
+        ["Code", "frontend/src/fieldData.js, backend/app/pictures.py"],
+    ]),
+    source("Open-Meteo (cloud forecast)", [
+        ["Website", link("https://open-meteo.com") + ", " + link("https://open-meteo.com/en/terms", "terms")],
+        ["We get", "Hourly cloud cover for the next 16 days"],
+        ["Used for", "Sky tonight and My field"],
+        ["Account / key", "None"],
+        ["Terms", "Free for <b>non-commercial use</b>, with credit (CC BY 4.0). The place is sent "
+                  "rounded to about 10 km."],
+        ["Code", "frontend/src/weather.js"],
+    ]),
+    source("USGS Landsat catalog (testing only)", [
+        ["Website", link("https://landsatlook.usgs.gov")],
+        ["Used for", "Checking the Landsat picture times. The app itself does not use it."],
+        ["Account / key", "None for searching"],
+    ]),
     source("International DORIS Service (testing only)", [
         ["Run by", "An international scientific service for the DORIS tracking system"],
         ["Website", link("https://ids-doris.org") + ", "
@@ -232,6 +270,8 @@ story = [
         ["All satellites / All debris", "Two switches. Satellites are light blue, debris orange. "
          "Debris means everything not on the active list: fragments, rocket bodies, inactive and "
          "unidentified objects. 60 frames per second with both on the development PC", "Browser"],
+        ["Full screen panels", "Either side opens over the globe as a frosted-glass sheet (less "
+         "blur on phones, for speed). Esc closes it; starting an animation closes it", "Browser"],
         ["Phone view", "Bottom bar with Satellite, Globe and Sky and more. Touch devices draw fewer "
          "pixels, 30 frames per second, and move the dots every 5 s. Open over the home network; "
          "no login, and My location and notifications need https", "Browser"],
@@ -244,8 +284,16 @@ story = [
          "Browser"],
         ["Time zones", "Passes and Sky tonight use the zone of the chosen place, worked out offline "
          "(approximate near borders). Other panels use the computer's time zone", "Browser"],
+        ["My field pictures", "Real Sentinel-2 picture of a chosen spot, 10 m detail. Greenness "
+         "(NDVI) of a 100 m, 300 m or 1 km square over 6 or 12 months, using only days when at "
+         "least 90% of it is cloud free", "Browser"],
+        ["Next pictures", "Daytime flights in the next 16 days that put the spot inside the camera "
+         "strip of Sentinel-2A, 2B, 2C, Landsat 8, 9 or Resourcesat-2A (test results below)",
+         "Browser"],
+        ["Cloud forecast", "Clear (under 30% cloud), Partly cloudy or Cloudy (70% or more). Rough "
+         "beyond 7 days", "Browser"],
         ["Naked-eye visibility", "Sky dark (Sun 6 degrees below horizon) and satellite sunlit. "
-         "Ignores brightness and clouds", "Browser"],
+         "Ignores brightness; Sky tonight adds the cloud forecast", "Browser"],
         ["Close approaches", "Skips objects at other altitudes, samples the rest every 60 s, "
          "then second by second around each near miss", "Backend"],
         ["Risk ranking", "Estimated collision probability with reasons", "Backend"],
@@ -273,6 +321,19 @@ story = [
       "its engine. The test found one bug (a raise undone two days later was shown only as a "
       "raise), now fixed."),
 
+    h2("Next pictures: test against real archives"),
+    p("Eight places in India, Spain and the USA, 30 days up to 7 December 2026. Every real picture "
+      "had been predicted. Predicted days that really had a picture:"),
+    table([
+        ["Satellite", "Had a picture"],
+        ["Sentinel-2B", "30 of 30"],
+        ["Sentinel-2C", "28 of 30"],
+        ["Sentinel-2A", "18 of 30 (it skips some flights, and the app says so)"],
+        ["Landsat 9", "18 of 18"],
+        ["Landsat 8", "18 of 19"],
+        ["Resourcesat-2A", "Not tested"],
+    ], [0.35, 0.65]),
+
     h2("Collision risk: levels and assumptions"),
     table([
         ["Level", "Chance of collision"],
@@ -299,6 +360,8 @@ story = [
         ["CesiumJS", "1.148", "Apache 2.0", "3D globe", link("https://cesium.com/platform/cesiumjs/", "cesium.com")],
         ["satellite.js", "7.2", "MIT", "Orbit maths in the browser", link("https://github.com/shashwatak/satellite-js", "GitHub")],
         ["tz-lookup", "11.8", "CC0", "Time zone of a location", link("https://github.com/photostructure/tz-lookup", "GitHub")],
+        ["Rajdhani font", "5 (Fontsource)", "OFL 1.1", "Text, bundled so it works offline", link("https://fontsource.org/fonts/rajdhani", "Fontsource")],
+        ["Orbitron font", "5 (Fontsource)", "OFL 1.1", "Headings", link("https://fontsource.org/fonts/orbitron", "Fontsource")],
         ["Vite", "8.4", "MIT", "Frontend build tool", link("https://vite.dev")],
         ["FastAPI", "0.165", "MIT", "Backend API", link("https://fastapi.tiangolo.com", "fastapi.tiangolo.com")],
         ["Uvicorn", "0.55", "BSD", "Backend server", link("https://www.uvicorn.org", "uvicorn.org")],

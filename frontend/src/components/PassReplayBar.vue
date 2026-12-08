@@ -21,13 +21,13 @@ const sky = computed(() => props.replay.state.sky)
     <div class="pass-now">
       <SkyChart :path="replay.path" :now="sky" />
       <div>
-        <strong>{{ localTime(replay.state.time, replay.timeZone) }}</strong>
+        <strong class="num">{{ localTime(replay.state.time, replay.timeZone) }}</strong>
         <small>{{ zoneName(replay.timeZone, new Date(replay.state.time)) }}</small>
         <span v-if="sky.elevation >= 0">
-          {{ Math.round(sky.elevation) }}° up in the {{ compassName(sky.azimuth) }}
+          <b class="num">{{ Math.round(sky.elevation) }}°</b> up in the {{ compassName(sky.azimuth) }}
         </span>
         <span v-else>Below your horizon</span>
-        <span>{{ Math.round(sky.distanceKm).toLocaleString() }} km from you</span>
+        <span><b class="num">{{ Math.round(sky.distanceKm).toLocaleString() }} km</b> from you</span>
         <span :class="{ visible: sky.visible }">{{ sky.status }}</span>
       </div>
     </div>

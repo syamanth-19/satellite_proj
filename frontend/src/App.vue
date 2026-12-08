@@ -1,6 +1,7 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { fetchSatellite } from './api.js'
+import FieldPanel from './components/FieldPanel.vue'
 import GlobeView from './components/GlobeView.vue'
 import ReentryPanel from './components/ReentryPanel.vue'
 import SatellitePanel from './components/SatellitePanel.vue'
@@ -34,7 +35,7 @@ watch(focusedId, () => (encounter.value = null))
 const layers = useLayers()
 const watchlist = useWatchlist()
 const newAlerts = computed(() => watchlist.newCount.value)
-const dock = ref(null) // 'sky' | 'watch' | 'reentry' | null
+const dock = ref(null) // 'sky' | 'field' | 'watch' | 'reentry' | null
 const toggleDock = (name) => (dock.value = dock.value === name ? null : name)
 
 // Phones have no room for both sides, so one opens at a time as a sheet over the globe.
@@ -43,11 +44,22 @@ function toggleSheet(name) {
   sheet.value = sheet.value === name ? null : name
   if (sheet.value === 'right') dock.value ??= 'sky'
 }
-// Get the sheet out of the way to watch a replay.
-watch(encounter, (value) => value && (sheet.value = null))
+// Either side can be opened over the whole screen.
+const full = ref(null) // 'left' | 'right' | null
+function toggleFull(name) {
+  full.value = full.value === name ? null : name
+  if (full.value === 'right') dock.value ??= 'sky'
+}
+const closeOnEscape = (event) => event.key === 'Escape' && (full.value = null)
+window.addEventListener('keydown', closeOnEscape)
+onUnmounted(() => window.removeEventListener('keydown', closeOnEscape))
+watch(sheet, () => (full.value = null))
+
+// Get the panels out of the way to watch a replay.
+watch(encounter, (value) => value && (sheet.value = full.value = null))
 
 function showOnGlobe(record) {
-  if (add(record)) sheet.value = null
+  if (add(record)) sheet.value = full.value = null
 }
 
 /** Returns false if the list is full. */
@@ -77,7 +89,9 @@ function remove(id) {
 async function openById(id) {
   try {
     add(await fetchSatellite(id))
-    if (sheet.value) sheet.value = 'left' // its details are on that side
+    // Its details are on the left side.
+    if (sheet.value) sheet.value = 'left'
+    else if (full.value) full.value = 'left'
   } catch (problem) {
     error.value = problem.message
   }
@@ -124,7 +138,10 @@ onMounted(async () => {
     @exit-replay="encounter = null"
   />
 
-  <aside class="left" :class="{ open: sheet === 'left' }">
+  <aside class="left" :class="{ open: sheet === 'left', full: full === 'left' }">
+    <button type="button" class="expand" :aria-pressed="full === 'left'" @click="toggleFull('left')">
+      {{ full === 'left' ? '✕ Close left panel full screen' : '⛶ Full screen left panel' }}
+    </button>
     <SearchBox @select="add" />
     <p v-if="error" class="panel message">{{ error }}</p>
     <TrackedList
@@ -134,19 +151,23 @@ onMounted(async () => {
       @focus="focusedId = $event"
       @remove="remove"
     />
-    <SatellitePanel
-      v-if="focused"
-      :key="focusedId"
-      :satellite="focused.record"
-      :shown-ids="shownIds"
-      :watched="watchlist.watchedIds.value.has(focusedId)"
-      @toggle-watch="watchlist.toggle(focusedId)"
-      @show="add($event, { focus: false })"
-      @replay="encounter = { ...$event, color: focused.color }"
-    />
+    <div v-if="focused" class="main">
+      <SatellitePanel
+        :key="focusedId"
+        :satellite="focused.record"
+        :shown-ids="shownIds"
+        :watched="watchlist.watchedIds.value.has(focusedId)"
+        @toggle-watch="watchlist.toggle(focusedId)"
+        @show="add($event, { focus: false })"
+        @replay="encounter = { ...$event, color: focused.color }"
+      />
+    </div>
   </aside>
 
-  <aside class="right" :class="{ open: sheet === 'right' }">
+  <aside class="right" :class="{ open: sheet === 'right', full: full === 'right' }">
+    <button type="button" class="expand" :aria-pressed="full === 'right'" @click="toggleFull('right')">
+      {{ full === 'right' ? '✕ Close right panel full screen' : '⛶ Full screen right panel' }}
+    </button>
     <div class="panel switches">
       <template v-for="(layer, key) in LAYERS" :key="key">
         <button type="button" role="switch" :aria-checked="layers.on[key]" @click="layers.toggle(key)">
@@ -156,7 +177,7 @@ onMounted(async () => {
         </button>
         <small v-if="layers.loading[key]">Loading…</small>
         <small v-else-if="layers.on[key] && layers.records[key]">
-          {{ layers.records[key].length.toLocaleString() }} shown · click a dot to track it
+          <b class="num">{{ layers.records[key].length.toLocaleString() }}</b> shown · click a dot to track it
         </small>
         <small v-if="layers.notes[key]" class="message">{{ layers.notes[key] }}</small>
       </template>
@@ -164,6 +185,9 @@ onMounted(async () => {
     <div class="panel tabs docktabs">
       <button type="button" :aria-pressed="dock === 'sky'" @click="toggleDock('sky')">
         ☾ Sky tonight
+      </button>
+      <button type="button" :aria-pressed="dock === 'field'" @click="toggleDock('field')">
+        🌱 My field
       </button>
       <button type="button" :aria-pressed="dock === 'watch'" @click="toggleDock('watch')">
         ★ Watchlist
@@ -173,8 +197,9 @@ onMounted(async () => {
         Re-entry
       </button>
     </div>
-    <div v-if="dock" class="panel">
+    <div v-if="dock" class="panel main">
       <SkyPanel v-if="dock === 'sky'" :tracked="tracked" @animate="animatePass" @show="showOnGlobe" />
+      <FieldPanel v-else-if="dock === 'field'" />
       <WatchPanel v-else-if="dock === 'watch'" :watch="watchlist" @open="openById" @replay="replayAlert" />
       <ReentryPanel v-else @show="showOnGlobe" />
     </div>

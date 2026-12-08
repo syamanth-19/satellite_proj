@@ -34,8 +34,8 @@ const minutes = (pass) => Math.max(1, Math.round((pass.end - pass.start) / 60_00
     <p v-if="!shown.length" class="hint">None in the next 3 days.</p>
     <ul class="results">
       <li v-for="pass in shown" :key="pass.start">
-        <strong>{{ localTime(pass.start, timeZone) }}</strong>
-        <span>{{ minutes(pass) }} min · up to {{ Math.round(pass.maxElevation) }}° · {{ pass.from }} → {{ pass.to }}</span>
+        <strong class="num">{{ localTime(pass.start, timeZone) }}</strong>
+        <span><b class="num">{{ minutes(pass) }} min</b> · up to <b class="num">{{ Math.round(pass.maxElevation) }}°</b> · {{ pass.from }} → {{ pass.to }}</span>
         <span v-if="pass.visible" class="visible">
           👁 Visible {{ clockTime(pass.visible.start, timeZone) }}–{{ clockTime(pass.visible.end, timeZone) }},
           up to {{ Math.round(pass.visible.maxElevation) }}°
