@@ -10,7 +10,7 @@ pictures of your own field from space, and asteroids passing by.
 ![Vue](https://img.shields.io/badge/Vue-3-42b883?style=flat-square)
 ![CesiumJS](https://img.shields.io/badge/CesiumJS-3D_globe-2f86d6?style=flat-square)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=flat-square)
-![API keys](https://img.shields.io/badge/API_keys-none_needed-39ff9c?style=flat-square)
+![Space-Track](https://img.shields.io/badge/Space--Track_account-free,_optional-39ff9c?style=flat-square)
 
 <img src="docs/images/pass-animation.jpg" alt="A space station pass over India, animated on the globe with a chart of the sky" width="100%">
 
@@ -103,7 +103,8 @@ Known asteroids passing near Earth in the next 60 days, with distance, size and 
 ## 🚀 Get started
 
 You need [uv](https://docs.astral.sh/uv/) (it installs Python for you) and
-[Node.js](https://nodejs.org) 22.12 or newer. No API keys are needed.
+[Node.js](https://nodejs.org) 22.12 or newer. No API keys are needed. Most features work without any
+account; a few need a free Space-Track login ([see below](#space-track)).
 
 ```bash
 git clone https://github.com/syamanth-19/satellite_proj.git
@@ -127,6 +128,8 @@ npm run dev
 
 Open **http://localhost:5173**. The first load downloads the satellite list and the map, so give it
 a moment. You need an internet connection.
+
+<a id="space-track"></a>
 
 <details>
 <summary><b>🔑 Optional: add a free Space-Track account for the full catalog</b></summary>
