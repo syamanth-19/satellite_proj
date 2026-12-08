@@ -8,6 +8,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from .catalog import Catalog, CatalogUnavailable, download, group_url
+from .risk import ASSUMPTIONS
 from .screening import screen
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -92,6 +93,13 @@ async def close_approaches(
 
     return {
         **result,
+        # The exact orbit data used, so a replay shows the same encounter.
+        "target": target,
+        "assumptions": ASSUMPTIONS,
+        "level_counts": {
+            level: sum(event["level"] == level for event in result["events"])
+            for level in ("high", "medium", "low")
+        },
         "events": result["events"][:MAX_EVENTS],
         "total_events": len(result["events"]),
         "objects": len(objects),

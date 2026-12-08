@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { fetchCatalog, searchSatellites } from './api.js'
 import GlobeView from './components/GlobeView.vue'
 import SatellitePanel from './components/SatellitePanel.vue'
@@ -17,6 +17,9 @@ const tracked = shallowRef([]) // [{ record, color }]
 const focusedId = ref(null)
 const error = ref('')
 const shownIds = computed(() => new Set(tracked.value.map((item) => item.record.NORAD_CAT_ID)))
+
+const encounter = shallowRef(null) // the close approach being replayed
+watch(focusedId, () => (encounter.value = null))
 
 const showAll = ref(false)
 const catalog = shallowRef(null) // every active satellite, downloaded on first use
@@ -79,7 +82,9 @@ onMounted(async () => {
     :tracked="tracked"
     :focused-id="focusedId"
     :all-records="showAll ? catalog : null"
+    :encounter="encounter"
     @pick="add"
+    @exit-replay="encounter = null"
   />
   <div class="all-switch panel">
     <button type="button" role="switch" :aria-checked="showAll" @click="toggleAll">
@@ -100,6 +105,8 @@ onMounted(async () => {
       @focus="focusedId = $event"
       @remove="remove"
     />
-    <SatellitePanel v-if="focused" :key="focusedId" :satellite="focused.record" :shown-ids="shownIds" @show="add($event, { focus: false })" />
+    <SatellitePanel v-if="focused" :key="focusedId" :satellite="focused.record" :shown-ids="shownIds" @show="add($event, { focus: false })"
+      @replay="encounter = { ...$event, color: focused.color }"
+    />
   </aside>
 </template>

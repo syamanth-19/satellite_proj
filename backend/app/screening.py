@@ -4,6 +4,7 @@
 2. Propagate the rest every STEP seconds and estimate the closest distance in each
    step, assuming straight-line relative motion.
 3. Re-sample every promising moment second by second.
+4. Estimate the risk of each approach (see risk.py).
 """
 
 import math
@@ -12,6 +13,8 @@ from datetime import datetime, timedelta
 import numpy as np
 from sgp4 import omm
 from sgp4.api import Satrec, SatrecArray, jday
+
+from .risk import assess
 
 STEP = 60.0
 BATCH = 2000  # objects per batch, to limit memory
@@ -65,6 +68,17 @@ def refine(target: Satrec, other: Satrec, start: datetime, centre: float, end: f
     distance, t = closest_on_line(r2 - r1, v2 - v1, 0.5)
     i = int(np.nanargmin(distance))
     return offsets[i] + t[i], float(distance[i]), float(np.linalg.norm(v2[i] - v1[i]))
+
+
+def risk_at(target: dict, other: dict, start: datetime, when: float) -> dict:
+    jd, fr = julian(start, np.array([when]))
+    states, ages = [], []
+    for record in (target, other):
+        satrec = to_satrec(record)
+        _, r, v = satrec.sgp4_array(jd, fr)
+        states += [r[0], v[0]]
+        ages.append(abs((jd[0] - satrec.jdsatepoch) + (fr[0] - satrec.jdsatepochF)))
+    return assess(target, other, *states, ages)
 
 
 def screen(target: dict, others: list[dict], start: datetime, hours: float, threshold_km: float):
@@ -131,17 +145,20 @@ def screen(target: dict, others: list[dict], start: datetime, hours: float, thre
             continue
         unique.append(event)
 
-    unique.sort(key=lambda event: event[2])
+    results = [
+        {
+            "time": (start + timedelta(seconds=float(when))).isoformat(),
+            "miss_km": miss,
+            "speed_km_s": speed,
+            "record": record,
+            **risk_at(target, record, start, when),
+        }
+        for _, when, miss, speed, record in unique
+    ]
+    # Most risky first.
+    results.sort(key=lambda event: (-event["probability"], event["miss_km"]))
     return {
         "candidates": len(candidates),
         "companions": sorted(companions.values()),
-        "events": [
-            {
-                "time": (start + timedelta(seconds=float(when))).isoformat(),
-                "miss_km": miss,
-                "speed_km_s": speed,
-                "record": record,
-            }
-            for _, when, miss, speed, record in unique
-        ],
+        "events": results,
     }

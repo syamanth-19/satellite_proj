@@ -246,7 +246,7 @@ select {
 }
 
 ul.results {
-  max-height: 260px;
+  max-height: 45vh;
 }
 
 .results li {
@@ -316,5 +316,102 @@ ul.results {
   .all-switch {
     top: auto;
     bottom: 96px;
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.high {
+  background: rgba(248, 113, 113, 0.22);
+  color: #fca5a5;
+}
+
+.badge.medium {
+  background: rgba(250, 204, 21, 0.2);
+  color: #fde047;
+}
+
+.badge.low {
+  background: rgba(74, 222, 128, 0.18);
+  color: #86efac;
+}
+
+.counts {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+summary {
+  color: #7dd3fc;
+  cursor: pointer;
+}
+
+/* Bulleted explanations inside the results, not clickable rows. */
+ul.reasons {
+  max-height: none;
+  margin: 4px 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 13px;
+}
+
+.results ul.reasons li {
+  display: list-item;
+  padding: 2px 0;
+  border: 0;
+}
+
+.check {
+  width: auto;
+  flex: none;
+}
+
+.visible {
+  color: #fde047;
+}
+
+.replay {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  width: min(460px, calc(100vw - 24px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
+
+.replay-head,
+.replay-numbers {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.replay-numbers {
+  margin: 10px 0;
+}
+
+.replay input[type='range'] {
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.replay .tabs {
+  margin: 0;
+}
+
+/* On wide screens, keep the replay controls clear of the side panel. */
+@media (min-width: 900px) and (max-width: 1200px) {
+  .replay {
+    left: auto;
+    right: 12px;
+    transform: none;
   }
 }

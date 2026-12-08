@@ -13,17 +13,22 @@ import {
   TileMapServiceImageryProvider,
   Viewer,
 } from 'cesium'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { showAllSatellites } from '../allSatellites.js'
 import { createLayer, MAP_STYLES } from '../mapStyles.js'
 import { orbitTrack, positionAt, toSatrec } from '../orbit.js'
+import { startReplay } from '../replay.js'
+import ReplayBar from './ReplayBar.vue'
 
 const props = defineProps({
   tracked: { type: Array, required: true },
   focusedId: { type: Number, default: null },
   allRecords: { type: Array, default: null },
+  encounter: { type: Object, default: null },
 })
-const emit = defineEmits(['pick'])
+const emit = defineEmits(['pick', 'exit-replay'])
+
+const replay = shallowRef(null)
 
 const container = ref(null)
 const mapStyle = ref('dark')
@@ -82,6 +87,7 @@ function drawSatellite({ record, color }, focused) {
 }
 
 function draw() {
+  if (replay.value) return
   viewer.entities.removeAll()
   for (const item of props.tracked) {
     drawSatellite(item, item.record.NORAD_CAT_ID === props.focusedId)
@@ -89,6 +95,7 @@ function draw() {
 }
 
 function flyToFocused() {
+  if (replay.value) return
   const item = props.tracked.find((t) => t.record.NORAD_CAT_ID === props.focusedId)
   if (!item) return
   const current = positionAt(toSatrec(item.record), new Date())
@@ -101,7 +108,20 @@ function flyToFocused() {
 
 function updateAllDots() {
   removeAllDots?.()
-  removeAllDots = props.allRecords ? showAllSatellites(viewer, props.allRecords) : null
+  // The dots show the present, so they are hidden while replaying another moment.
+  const show = props.allRecords && !replay.value
+  removeAllDots = show ? showAllSatellites(viewer, props.allRecords) : null
+}
+
+function updateReplay() {
+  const wasReplaying = Boolean(replay.value)
+  replay.value?.stop()
+  replay.value = props.encounter ? startReplay(viewer, props.encounter) : null
+  updateAllDots()
+  if (wasReplaying && !replay.value) {
+    draw()
+    flyToFocused()
+  }
 }
 
 onMounted(() => {
@@ -130,7 +150,7 @@ onMounted(() => {
   clicks.setInputAction(({ position }) => {
     // Only the "all satellites" dots carry an orbit record as their id.
     const record = viewer.scene.pick(position)?.id
-    if (record?.NORAD_CAT_ID) emit('pick', record)
+    if (record?.NORAD_CAT_ID && !replay.value) emit('pick', record)
   }, ScreenSpaceEventType.LEFT_CLICK)
   updateAllDots()
   draw()
@@ -147,6 +167,7 @@ onBeforeUnmount(() => {
 })
 
 watch(mapStyle, showMap)
+watch(() => props.encounter, updateReplay)
 watch(() => props.allRecords, updateAllDots)
 watch(() => [props.tracked, props.focusedId], draw)
 watch(() => props.focusedId, flyToFocused)
@@ -154,6 +175,7 @@ watch(() => props.focusedId, flyToFocused)
 
 <template>
   <div ref="container" class="globe"></div>
+  <ReplayBar v-if="replay" :replay="replay" @exit="emit('exit-replay')" />
   <div class="map-switch panel" role="group" aria-label="Map style">
     <button
       v-for="(style, key) in MAP_STYLES"

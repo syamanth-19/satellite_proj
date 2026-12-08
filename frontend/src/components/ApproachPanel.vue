@@ -7,7 +7,13 @@ const props = defineProps({
   satellite: { type: Object, required: true },
   shownIds: { type: Set, required: true },
 })
-defineEmits(['show'])
+const emit = defineEmits(['show', 'replay'])
+
+const LEVELS = { high: 'High', medium: 'Medium', low: 'Low' }
+
+function replay(event) {
+  emit('replay', { target: result.value.target, other: event.record, time: event.time })
+}
 
 const hours = ref(24)
 const threshold = ref(10)
@@ -59,15 +65,30 @@ async function run() {
 
   <template v-if="result">
     <p class="hint">
-      {{ result.total_events }} found, closest first. Checked {{ result.candidates.toLocaleString() }}
+      {{ result.total_events }} found, riskiest first. Checked {{ result.candidates.toLocaleString() }}
       of {{ result.objects.toLocaleString() }} objects that share its altitude.
     </p>
     <p v-if="result.missing_debris" class="message">Some debris data could not be downloaded.</p>
+    <p v-if="result.total_events" class="counts">
+      <span v-for="(label, level) in LEVELS" :key="level" class="badge" :class="level">
+        {{ result.level_counts[level] }} {{ label }}
+      </span>
+    </p>
     <ul class="results">
       <li v-for="event in result.events" :key="`${event.record.NORAD_CAT_ID}-${event.time}`">
-        <strong>{{ event.record.OBJECT_NAME }}</strong>
+        <strong>
+          <span class="badge" :class="event.level">{{ LEVELS[event.level] }}</span>
+          {{ event.record.OBJECT_NAME }}
+        </strong>
         <span>{{ localTime(event.time) }}</span>
         <span>{{ event.miss_km.toFixed(2) }} km apart · {{ event.speed_km_s.toFixed(1) }} km/s</span>
+        <details>
+          <summary>Why {{ LEVELS[event.level] }}?</summary>
+          <ul class="reasons">
+            <li v-for="reason in event.reasons" :key="reason">{{ reason }}</li>
+          </ul>
+        </details>
+        <button type="button" class="action" @click="replay(event)">▶ Replay</button>
         <button
           type="button"
           class="action"
@@ -81,6 +102,13 @@ async function run() {
     <p v-if="result.companions.length" class="hint">
       Docked or flying together (not counted): {{ result.companions.join(', ') }}
     </p>
+    <details class="hint">
+      <summary>What the risk estimate assumes</summary>
+      <p>Public data does not say how accurate each orbit is, so we assume it:</p>
+      <ul class="reasons">
+        <li v-for="line in result.assumptions" :key="line">{{ line }}</li>
+      </ul>
+    </details>
     <p class="message">
       These are estimates from public data, which can be wrong by kilometres. This is not a
       collision warning.

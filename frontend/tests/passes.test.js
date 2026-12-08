@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { json2satrec } from 'satellite.js'
-import { lookAt, predictPasses } from '../src/passes.js'
+import { lookAt, predictPasses, sunElevation } from '../src/passes.js'
 
 const orbit = (changes) =>
   json2satrec({
@@ -42,4 +42,23 @@ test('a geostationary satellite overhead never sets', () => {
   )
   assert.ok(below.some((r) => r.alwaysUp))
   assert.ok(below.some((r) => !r.alwaysUp && r.passes.length === 0))
+})
+
+test('passes are only visible in a dark sky', () => {
+  const { passes } = predictPasses(orbit(), home, start, { days: 20 })
+  const visible = passes.filter((p) => p.visible)
+
+  assert.ok(visible.length > 0)
+  assert.ok(passes.some((p) => p.hidden === 'daylight'))
+  for (const { visible: window } of visible) {
+    // Hyderabad is UTC+5:30, so a visible pass cannot fall between 07:00 and 17:00 there.
+    const localHour = ((window.start / 3_600_000 + 5.5) % 24 + 24) % 24
+    assert.ok(localHour < 7 || localHour > 17, `visible at ${localHour}`)
+    assert.ok(sunElevation(home, new Date(window.start)) <= -6)
+  }
+})
+
+test('the Sun is high at local noon and below the horizon at midnight', () => {
+  assert.ok(sunElevation(home, new Date('2026-12-08T06:30:00Z')) > 40)
+  assert.ok(sunElevation(home, new Date('2026-12-08T18:30:00Z')) < -40)
 })

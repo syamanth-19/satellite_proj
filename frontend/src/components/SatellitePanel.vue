@@ -8,7 +8,7 @@ defineProps({
   satellite: { type: Object, required: true },
   shownIds: { type: Set, required: true },
 })
-defineEmits(['show'])
+defineEmits(['show', 'replay'])
 
 const TABS = { details: 'Details', passes: 'Passes', approaches: 'Close approaches' }
 const tab = ref('details')
@@ -38,7 +38,9 @@ function open(key) {
     <div v-show="tab === 'details'"><InfoPanel :satellite="satellite" /></div>
     <div v-if="passesOpened" v-show="tab === 'passes'"><PassPanel :satellite="satellite" /></div>
     <div v-show="tab === 'approaches'">
-      <ApproachPanel :satellite="satellite" :shown-ids="shownIds" @show="$emit('show', $event)" />
+      <ApproachPanel :satellite="satellite" :shown-ids="shownIds" @show="$emit('show', $event)"
+        @replay="$emit('replay', $event)"
+      />
     </div>
   </div>
 </template>

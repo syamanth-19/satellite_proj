@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { localTime } from '../format.js'
+import { clockTime, localTime } from '../format.js'
 import { toSatrec } from '../orbit.js'
 import { predictPasses } from '../passes.js'
 
@@ -59,6 +59,9 @@ function useMyLocation() {
   )
 }
 
+const onlyVisible = ref(false)
+const shown = computed(() => result.value?.passes.filter((p) => !onlyVisible.value || p.visible))
+
 const minutes = (pass) => Math.max(1, Math.round((pass.end - pass.start) / 60_000))
 </script>
 
@@ -81,11 +84,23 @@ const minutes = (pass) => Math.max(1, Math.round((pass.end - pass.start) / 60_00
   <p v-else-if="!result.passes.length" class="hint">No pass above 10° in the next 3 days.</p>
   <template v-else>
     <p class="hint">Next 3 days, your local time. Higher is easier to receive or see.</p>
+    <label><input v-model="onlyVisible" type="checkbox" class="check" /> Only passes visible to the eye</label>
+    <p v-if="!shown.length" class="hint">None in the next 3 days.</p>
     <ul class="results">
-      <li v-for="pass in result.passes" :key="pass.start">
+      <li v-for="pass in shown" :key="pass.start">
         <strong>{{ localTime(pass.start) }}</strong>
         <span>{{ minutes(pass) }} min · up to {{ Math.round(pass.maxElevation) }}° · {{ pass.from }} → {{ pass.to }}</span>
+        <span v-if="pass.visible" class="visible">
+          👁 Visible {{ clockTime(pass.visible.start) }}–{{ clockTime(pass.visible.end) }},
+          up to {{ Math.round(pass.visible.maxElevation) }}°
+        </span>
+        <small v-else-if="pass.hidden === 'daylight'">Not visible: the sky is too bright</small>
+        <small v-else>Not visible: the satellite is in Earth's shadow</small>
       </li>
     </ul>
+    <p class="hint">
+      "Visible" means the sky is dark and the satellite is sunlit. It does not check brightness or
+      clouds. The ISS is easy to see; most small satellites are too faint.
+    </p>
   </template>
 </template>
